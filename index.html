@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amgen GM&amp;P Commercial Finance · Performance Dashboard</title>
+<meta name="description" content="Power BI-style commercial finance dashboard built from Amgen's public earnings releases, with a Q&A assistant. Independent portfolio work by Puneet Bajaj.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eaeaea;--canvas:#f5f5f5;--card:#fff;--line:#e1dfdd;--ink:#252423;--ink2:#605e5c;--ink3:#8a8886;--nav:#252423;--nav2:#323130;--acc:#118DFF;--acc2:#12239E;--or:#E66C37;--pu:#6B007B;--pk:#E044A7;--vi:#744EC2;--ye:#D9B300;--rd:#D64550;--gr:#1AAB40;--yellow:#F2C811}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI","Segoe UI Web",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased}
+/* app chrome */
+.top{height:44px;background:var(--nav);color:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;position:sticky;top:0;z-index:50}
+.top .logo{width:24px;height:24px;border-radius:4px;background:var(--yellow);display:flex;align-items:center;justify-content:center}
+.top .ttl{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl span{color:#c8c6c4;font-weight:400}
+.top .sp{flex:1}
+.top .meta{font-size:11.5px;color:#c8c6c4;white-space:nowrap}
+.top .btn{background:#3b3a39;border:0;color:#fff;border-radius:4px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.top .btn:hover{background:#484644}
+.top .btn.qa{background:var(--acc)}
+.shell{display:flex;min-height:calc(100vh - 44px)}
+.nav{width:206px;background:var(--nav2);color:#fff;flex-shrink:0;padding:10px 0;position:sticky;top:44px;height:calc(100vh - 44px);overflow-y:auto}
+.nav .h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a19f9d;padding:6px 16px 8px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-left:3px solid transparent;color:#e1dfdd;text-align:left;font:inherit;font-size:13px;padding:9px 13px;cursor:pointer}
+.nav button:hover{background:#3b3a39}
+.nav button.on{background:#484644;border-left-color:var(--yellow);color:#fff;font-weight:600}
+.nav button i{width:18px;height:18px;border-radius:3px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:700;background:#605e5c;color:#fff}
+.nav button.on i{background:var(--yellow);color:#252423}
+.nav .foot{font-size:11px;color:#a19f9d;padding:14px 16px;line-height:1.45}
+.nav .foot a{color:#c7e0f4}
+.main{flex:1;min-width:0;padding:14px 16px 60px}
+.page{display:none;max-width:1400px;margin:0 auto;background:var(--canvas);border:1px solid #d2d0ce;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:14px}
+.page.on{display:block}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;border-bottom:2px solid var(--acc2);padding-bottom:8px}
+.ph h1{margin:0;font-size:20px;font-weight:600;color:var(--acc2)}
+.ph .sub{font-size:12px;color:var(--ink2);margin-top:2px}
+.ph .stamp{font-size:11px;color:var(--ink3);text-align:right}
+/* slicers */
+.slicers{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.slc{background:#fff;border:1px solid var(--line);border-radius:2px;padding:6px 9px;min-width:150px}
+.slc .l{font-size:11px;color:var(--ink2);font-weight:600;margin-bottom:4px}
+.slc select{width:100%;border:1px solid #c8c6c4;border-radius:2px;padding:4px 6px;font:inherit;font-size:12.5px;background:#fff}
+.tiles{display:inline-flex;flex-wrap:wrap;gap:4px}
+.tiles button{border:1px solid #c8c6c4;background:#fff;border-radius:2px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.tiles button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+/* grid & visuals */
+.g{display:grid;gap:10px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.c6{grid-template-columns:repeat(6,minmax(0,1fr))}.c21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.c12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.c31{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
+.mt{margin-top:10px}
+.v{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px 12px;position:relative;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.v:hover{box-shadow:0 0 0 1px #c8c6c4,0 2px 6px rgba(0,0,0,.08)}
+.v .vt{font-size:13px;font-weight:600;color:var(--ink);margin:0 0 1px;padding-right:22px}
+.v .vs{font-size:11px;color:var(--ink3);margin-bottom:6px}
+.v .dots{position:absolute;right:8px;top:6px;color:#a19f9d;font-size:14px;letter-spacing:1px;opacity:0;transition:.15s}
+.v:hover .dots{opacity:1}
+.ch{position:relative;height:240px}.ch.s{height:190px}.ch.l{height:300px}.ch.xl{height:360px}
+/* KPI card */
+.kpi{background:#fff;border:1px solid var(--line);border-radius:2px;padding:9px 11px 6px;box-shadow:0 1px 2px rgba(0,0,0,.04);position:relative;overflow:hidden}
+.kpi .l{font-size:11.5px;color:var(--ink2)}
+.kpi .n{font-size:24px;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:1px 0;white-space:nowrap}
+.kpi .d{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .sk{height:30px;margin-top:3px}
+.kpi:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.kpi.k2:before{background:var(--or)}.kpi.k3:before{background:var(--gr)}.kpi.k4:before{background:var(--vi)}.kpi.k5:before{background:var(--ye)}.kpi.k6:before{background:var(--pk)}
+.up{color:#107C10}.dn{color:#C50F1F}.fl{color:var(--ink3)}
+/* table (matrix) */
+.mx{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.mx th{background:#fff;color:var(--ink);font-weight:600;text-align:right;padding:6px 8px;border-bottom:2px solid var(--acc2);white-space:nowrap;position:sticky;top:0;cursor:pointer}
+.mx td{padding:5px 8px;border-bottom:1px solid #edebe9;text-align:right;white-space:nowrap}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx tr:hover td{background:#f3f2f1}
+.mx tr.sel td{background:#deecf9}
+.mx tr.tot td{font-weight:700;border-top:1px solid var(--ink2);background:#faf9f8}
+.bar{background:linear-gradient(90deg,#cfe4fa var(--w),transparent var(--w));background-clip:content-box}
+.tw{overflow:auto;max-height:430px}
+.tw.s{max-height:300px}
+/* text visuals */
+.narr{font-size:12.5px;line-height:1.55;color:var(--ink)}
+.narr ul,.narr ol{margin:4px 0;padding-left:18px}.narr li{margin:4px 0}
+.narr b{color:var(--acc2)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.p-g{background:#dff6dd;color:#107C10}.p-a{background:#fff4ce;color:#8a6d00}.p-r{background:#fde7e9;color:#C50F1F}.p-n{background:#edebe9;color:var(--ink2)}
+.sl{margin-bottom:8px}.sl .h{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);font-weight:600}.sl .h span:last-child{color:var(--acc2)}
+input[type=range]{width:100%;accent-color:var(--acc);height:22px}
+.outg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.outg>div{background:#f3f2f1;border-left:3px solid var(--acc);padding:7px 9px}
+.outg .l{font-size:11px;color:var(--ink2)}.outg .n{font-size:18px;font-weight:600;color:var(--acc2)}
+.verdict{margin-top:8px;padding:7px 9px;font-weight:600;font-size:13px;text-align:center}
+.gantt{font-size:12px}
+.gantt .row{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:8px;margin:6px 0}
+.gantt .track{position:relative;height:22px;background:#f3f2f1}
+.gantt .bar2{position:absolute;top:2px;bottom:2px;border-radius:2px;color:#fff;font-size:11px;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}
+.gantt .axis{display:grid;grid-template-columns:170px 1fr;gap:8px;font-size:10.5px;color:var(--ink3)}
+.gantt .axis div:last-child{display:flex;justify-content:space-between}
+.note{font-size:11px;color:var(--ink3);margin-top:6px}
+#pbTip{position:fixed;display:none;z-index:3000;max-width:320px;background:#fff;color:#252423;border:1px solid #c8c6c4;box-shadow:0 4px 12px rgba(0,0,0,.15);padding:8px 10px;font-size:12px;line-height:1.45;pointer-events:none;border-radius:2px}
+.kpi[data-tip],.vt[data-tip]{cursor:help}
+.ai{background:linear-gradient(90deg,#f0f6ff,#faf5ff);border:1px solid #c7e0f4;border-left:3px solid #744EC2;padding:9px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.55}
+.ai .h{font-weight:700;color:#744EC2;font-size:12px;margin-bottom:3px;display:flex;justify-content:space-between}.ai .h span{font-weight:400;color:#8a8886;font-size:11px}
+.ai ul{margin:2px 0;padding-left:18px}.ai li{margin:2px 0}.ai b{color:#12239E}
+.swot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sw{border:1px solid #e1dfdd;padding:8px 10px}.sw h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}.sw ul{margin:0;padding-left:16px;font-size:12px}.sw li{margin:3px 0;color:#605e5c}
+@media(max-width:900px){.swot{grid-template-columns:1fr 1fr}}
+footer{max-width:1400px;margin:10px auto 0;font-size:11px;color:var(--ink2);line-height:1.5}
+footer a{color:var(--acc2)}
+@media(max-width:1100px){.c6{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.nav{display:none}.c2,.c3,.c21,.c12,.c31{grid-template-columns:minmax(0,1fr)}.top .meta{display:none}}
+@media print{.top,.nav,#qaWin,#qaBtn{display:none}.page{display:block!important;break-after:page;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="7" width="3" height="6" fill="#252423"/><rect x="5.5" y="4" width="3" height="9" fill="#252423"/><rect x="10" y="1" width="3" height="12" fill="#252423"/></svg></div>
+  <div class="ttl">Amgen GM&amp;P Commercial Finance <span>· Performance Dashboard</span></div>
+  <div class="sp"></div>
+  <div class="meta">Data: public earnings releases FY2021 – Q3 2026 · US$</div>
+  <button class="btn qa" id="qaTop">💬 Ask Amy</button>
+  <button class="btn" onclick="window.print()">Export</button>
+</div>
+<div class="shell">
+  <nav class="nav" id="nav">
+    <div class="h">Pages</div>
+    <button class="tab on" data-t="exec"><i>1</i>Executive Summary</button>
+    <button class="tab" data-t="brands"><i>2</i>Brand Performance</button>
+    <button class="tab" data-t="markets"><i>3</i>Global Markets (US vs ROW)</button>
+    <button class="tab" data-t="erosion"><i>4</i>Growth vs LOE Erosion</button>
+    <button class="tab" data-t="margin"><i>5</i>OpEx, Margin &amp; Cash</button>
+    <button class="tab" data-t="forecast"><i>6</i>Forecast &amp; Guidance</button>
+    <button class="tab" data-t="prod"><i>7</i>Productivity &amp; Growth Drivers</button>
+    <button class="tab" data-t="ml"><i>8</i>ML Forecasting &amp; Simulation</button>
+    <div class="foot">Independent analysis from Amgen's public filings. Not affiliated with or endorsed by Amgen. Not investment advice.<br><br>Built by <b style="color:#fff">Puneet Bajaj</b><br><a href="https://tinyurl.com/puneetbajaj" target="_blank" rel="noopener">tinyurl.com/puneetbajaj</a></div>
+  </nav>
+  <main class="main" id="main">
+
+<!-- 1 EXEC -->
+<section class="page on" id="exec">
+  <div class="ph"><div><h1>Executive Summary</h1><div class="sub">Amgen's performance at a glance: growth, profitability, cash and 2026 outlook</div></div><div class="stamp">Latest actuals: Q3 2026 (Jan–Sep)<br>Guidance as of Nov 2026</div></div>
+  <div class="g c6" id="exK"></div>
+  <div class="g c21 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Total revenues by quarter. Hover the bars for the change, product sales and EPS each quarter.">Quarterly total revenues and YoY growth ⓘ</div><div class="vs">US$ million · 2025 vs 2026</div><div class="ch"><canvas id="exQ"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Jan–Sep 2026 revenues as a share of the midpoint of current full-year guidance ($38.9–39.7B).">2026 revenue: YTD vs guidance midpoint ⓘ</div><div class="vs">US$ billion</div><div class="ch s"><canvas id="exGauge"></canvas></div><div id="exGaugeT" style="text-align:center;margin-top:-34px;font-size:12px;color:var(--ink2)"></div></div>
+  </div>
+  <div class="g c3 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Sum of brand sales by therapeutic area as reported by Amgen. Established includes Aranesp, Parsabiv, Neulasta and other products.">Product sales by therapeutic area, FY2025 ⓘ</div><div class="vs">US$ million</div><div class="ch"><canvas id="exTA"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Bars: total revenues. Line: non-GAAP operating margin (% of product sales), reported from FY2023.">Revenue and non-GAAP operating margin ⓘ</div><div class="vs">US$ billion · FY2021–FY2025 and 2026 guidance</div><div class="ch"><canvas id="exRev"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Key insights generated from the data model; numbers update with the data.">Key insights ⓘ</div><div class="vs">Generated from the data model</div><div class="narr" id="exNarr"></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Key P&amp;L, cash and balance sheet lines, FY2025 vs FY2024, with the change in US$ and %. Green = favourable, red = unfavourable (costs rising is shown as unfavourable).">Year-over-year scorecard: FY2025 vs FY2024 ⓘ</div><div class="vs">US$ million unless stated · variance bars show % change</div><div class="tw" id="exYoY" style="max-height:none"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Total revenues FY2024 → FY2025 split by Amgen's reported product sales drivers: volume +13%, net selling price −3%; the remainder is FX and inventory. Other revenues shown separately. Driver amounts are approximate, applied to FY2024 product sales.">Revenue bridge FY2024 → FY2025: volume vs price ⓘ</div><div class="vs">US$ million · from reported growth drivers</div><div class="ch l"><canvas id="exBr"></canvas></div></div>
+  </div>
+  <div class="g c3 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Year-on-year growth for each 2026 quarter vs the same quarter of 2025.">Quarterly YoY growth: 2026 vs 2025 ⓘ</div><div class="vs">% change vs same quarter last year</div><div class="ch"><canvas id="exQY"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Annual growth rates. FY2024 revenue growth includes the first full year of Horizon (acquired Oct 2023).">Annual YoY growth trend ⓘ</div><div class="vs">% change vs prior year, FY2022–FY2025</div><div class="ch"><canvas id="exAY"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Product sales by therapeutic area, FY2024 vs FY2025; hover for the change.">Therapeutic areas: FY2025 vs FY2024 ⓘ</div><div class="vs">US$ million</div><div class="ch"><canvas id="exTAY"></canvas></div></div>
+  </div>
+  <div class="v mt"><div class="dots">···</div><div class="vt" data-tip="Strengths and weaknesses are internal; opportunities and threats are external. Built from Amgen's public results and disclosures.">SWOT analysis ⓘ</div><div class="vs">Based on public results FY2021 – Q3 2026</div><div class="swot" id="exSwot"></div></div>
+</section>
+
+<!-- 2 BRANDS -->
+<section class="page" id="brands">
+  <div class="ph"><div><h1>Brand Performance</h1><div class="sub">26 reported product lines: size, growth, US vs ROW. Use the slicers; click a row to drill into a brand.</div></div><div class="stamp">FY2023–FY2025 annual · 2026 quarters where reported</div></div>
+  <div class="ai" id="ai_brands"></div>
+  <div class="slicers">
+    <div class="slc"><div class="l">Year</div><div class="tiles" id="slY"></div></div>
+    <div class="slc"><div class="l">Therapeutic area</div><select id="slTA"></select></div>
+    <div class="slc"><div class="l">Region</div><div class="tiles" id="slR"></div></div>
+    <div class="slc"><div class="l">Lifecycle</div><select id="slB"><option value="all">All</option><option value="G">Growth brands</option><option value="E">LOE / erosion</option><option value="B">Established</option></select></div>
+  </div>
+  <div class="g c4" id="brK"></div>
+  <div class="g c21 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Sortable brand table. Data bars show relative size; hover a row for its 3-year history; click to drill through.">Brand matrix ⓘ</div><div class="vs" id="brMxS"></div><div class="tw" id="brMx"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Twelve largest brands in the current selection. Colour = therapeutic area; navy = selected brand.">Top brands ⓘ</div><div class="vs" id="brTopS"></div><div class="ch xl"><canvas id="brTop"></canvas></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" id="brDrT">Brand drill-through</div><div class="vs">Quarterly sales 2025 vs 2026 (where reported) or annual trend</div><div class="ch"><canvas id="brDr"></canvas></div><div class="narr" id="brDrN" style="margin-top:6px"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Each bubble is a brand above $250M. Right = faster growth, higher = larger sales. Click a bubble to drill through.">Growth vs size ⓘ</div><div class="vs">Growth % (x, capped at 110%) vs sales (y); colour = therapeutic area</div><div class="ch"><canvas id="brSc"></canvas></div></div>
+  </div>
+</section>
+
+<!-- 3 MARKETS -->
+<section class="page" id="markets">
+  <div class="ph"><div><h1>Global Markets: US vs Rest of World</h1><div class="sub">International product sales, brand dependence on ROW and currency sensitivity</div></div><div class="stamp">ROW = all markets outside the US</div></div>
+  <div class="ai" id="ai_markets"></div>
+  <div class="g c4" id="mkK"></div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Stacked US and rest-of-world product sales. Hover for the total and ROW share.">US and ROW product sales ⓘ</div><div class="vs">US$ million · FY2024, FY2025 and 2026 quarters</div><div class="ch"><canvas id="mkBar"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Bars: ROW sales by area. Line: share of each area's sales that comes from outside the US.">ROW sales by therapeutic area, FY2025 ⓘ</div><div class="vs">US$ million and share of each area's sales</div><div class="ch"><canvas id="mkTA"></canvas></div></div>
+  </div>
+  <div class="g c21 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Brands above $300M. Bars: ROW sales; dots: ROW share of the brand's total sales.">ROW dependence by brand, FY2025 ⓘ</div><div class="vs">Bars: ROW sales (US$ M) · line: ROW share of brand sales</div><div class="ch l"><canvas id="mkBr"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Move the parameters to see next-year sales by region. FX is applied to ROW sales only.">What-if: currency and ROW growth ⓘ</div><div class="vs">Power BI-style what-if parameters on FY2025 ROW base</div><div id="mkIn"></div><div class="outg" id="mkOut"></div></div>
+  </div>
+</section>
+
+<!-- 4 EROSION -->
+<section class="page" id="erosion">
+  <div class="ph"><div><h1>Growth Brands vs Loss-of-Exclusivity Erosion</h1><div class="sub">Can growth brands outrun biosimilar and pricing erosion? Adjust the what-if parameters.</div></div><div class="stamp">Base: FY2025 product sales</div></div>
+  <div class="ai" id="ai_erosion"></div>
+  <div class="g c4" id="erK"></div>
+  <div class="g c12 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Next-year change by lifecycle bucket on FY2025 sales. Default settings approximate the ~7% growth seen in Jan–Sep 2026.">What-if parameters ⓘ</div><div class="vs">Next-year change by lifecycle bucket</div><div id="erIn"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Waterfall from FY2025 product sales to next year, by lifecycle bucket and FX. Hover for each step as % of FY2025.">Product sales bridge: FY2025 → next year ⓘ</div><div class="vs">US$ million</div><div class="ch l"><canvas id="erW"></canvas></div><div class="outg mt" id="erOut"></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Dashed = 2025, solid = 2026. XGEVA Q3 2026 not separately captured here. Hover for YoY.">Erosion: Prolia and XGEVA, 2025 vs 2026 ⓘ</div><div class="vs">Quarterly sales, US$ million</div><div class="ch"><canvas id="erQ"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Stacked quarterly sales of six growth brands. Hover for each brand's YoY growth and the total.">Growth engines: 2026 quarterly sales ⓘ</div><div class="vs">US$ million</div><div class="ch"><canvas id="erG"></canvas></div></div>
+  </div>
+</section>
+
+<!-- 5 MARGIN -->
+<section class="page" id="margin">
+  <div class="ph"><div><h1>OpEx, Margin &amp; Cash</h1><div class="sub">Commercial and R&amp;D investment, operating margin, free cash flow and deleveraging</div></div><div class="stamp">Non-GAAP excludes acquisition amortisation and other items</div></div>
+  <div class="ai" id="ai_margin"></div>
+  <div class="g c6" id="mgK"></div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Non-GAAP P&amp;L bridge for FY2025. Hover each cost for its % of product sales.">FY2025 non-GAAP P&amp;L: product sales to operating income ⓘ</div><div class="vs">US$ million</div><div class="ch"><canvas id="mgW"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Cost of sales, R&amp;D and SG&amp;A as % of product sales; shows mix pressure on cost of sales and SG&amp;A leverage.">Cost lines as % of product sales (non-GAAP) ⓘ</div><div class="vs">FY2024, FY2025 and 2026 quarters</div><div class="ch"><canvas id="mgL"></canvas></div></div>
+  </div>
+  <div class="g c3 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Change growth and cost assumptions to see the next-year non-GAAP operating margin.">What-if: next-year non-GAAP margin ⓘ</div><div class="vs">Change vs FY2025</div><div id="mgIn"></div><div class="outg" id="mgOut"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Hover for shareholder returns as % of free cash flow, operating cash flow and capex.">Free cash flow and dividends ⓘ</div><div class="vs">US$ billion</div><div class="ch"><canvas id="mgCF"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Debt, cash and net debt at period-end; hover for context on each year.">Debt and cash ⓘ</div><div class="vs">US$ billion, period-end</div><div class="ch"><canvas id="mgD"></canvas></div></div>
+  </div>
+</section>
+
+<!-- 6 FORECAST -->
+<section class="page" id="forecast">
+  <div class="ph"><div><h1>Forecast &amp; Guidance</h1><div class="sub">2026 guidance evolution, what Q4 needs, and a Q4 scenario</div></div><div class="stamp">Guidance updated Feb, Apr, Aug, Nov 2026</div></div>
+  <div class="ai" id="ai_forecast"></div>
+  <div class="g c4" id="fcK"></div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Floating bars show the low–high range at each update; line = midpoint.">2026 revenue guidance range ⓘ</div><div class="vs">US$ billion · low–high with midpoint</div><div class="ch"><canvas id="fcR"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Floating bars show the EPS range at each update; dashed line = FY2025 actual ($21.84).">2026 non-GAAP EPS guidance range ⓘ</div><div class="vs">US$ per share</div><div class="ch"><canvas id="fcE"></canvas></div></div>
+  </div>
+  <div class="g c12 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Set Q4 growth to see whether full-year results land within guidance.">Q4 2026 scenario ⓘ</div><div class="vs" id="fcInS"></div><div id="fcIn"></div><div class="outg" id="fcOut"></div><div class="verdict" id="fcV"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Light blue Q4 bar = scenario from the sliders. Hover for YoY.">Quarterly revenues: 2025, 2026 actual and Q4 scenario ⓘ</div><div class="vs">US$ million</div><div class="ch l"><canvas id="fcQ"></canvas></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Hover for YoY growth and GAAP EPS.">Non-GAAP EPS by quarter ⓘ</div><div class="vs">US$ · 2025 vs 2026</div><div class="ch s"><canvas id="fcEq"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt">Forecast commentary</div><div class="vs">For the GM&amp;P finance leadership review</div><div class="narr" id="fcN"></div></div>
+  </div>
+</section>
+
+<!-- 7 PRODUCTIVITY -->
+<section class="page" id="prod">
+  <div class="ph"><div><h1>Commercial Productivity &amp; Growth Drivers</h1><div class="sub">Where growth came from, how efficiently commercial spend converts to sales, and the value of better forecasting</div></div><div class="stamp">FY2021–FY2025 · 2026 YTD where reported</div></div>
+  <div class="ai" id="ai_prod"></div>
+  <div class="g c6" id="pdK"></div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Change in each brand's sales from FY2024 to FY2025 (US$ million). Shows which brands drove Amgen's +$3.1B product sales growth and which held it back.">Growth contribution by brand, FY2025 ⓘ</div><div class="vs">Change in sales vs FY2024, US$ million · top 8 adds and all declines</div><div class="ch l"><canvas id="pdBr"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Product sales bridge by therapeutic area. Each bar is the area's change in sales between FY2024 and FY2025.">Product sales bridge by therapeutic area ⓘ</div><div class="vs">FY2024 → FY2025, US$ million</div><div class="ch l"><canvas id="pdTA"></canvas></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Share of product sales by lifecycle bucket (analyst grouping): Growth brands, brands facing loss of exclusivity (LOE) or price pressure, and Established brands.">Portfolio lifecycle mix ⓘ</div><div class="vs">% of product sales · FY2023–FY2025</div><div class="ch"><canvas id="pdMix"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Product sales generated per $1 of SG&amp;A (GAAP), and SG&amp;A as % of product sales. Rising sales per $ of SG&amp;A means commercial spend is becoming more productive.">Commercial productivity ⓘ</div><div class="vs">Product sales per $1 of SG&amp;A (bars) and SG&amp;A % of product sales (line)</div><div class="ch"><canvas id="pdPr"></canvas></div></div>
+  </div>
+  <div class="g c12 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Illustrative assumptions you can change. Not Amgen data.">What-if: value of automation and better forecasting ⓘ</div><div class="vs">Illustrative assumptions</div><div id="plIn"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Results of the assumptions on the left. Forecast error is applied to an average month of Amgen's FY2025 ROW product sales.">Value created ⓘ</div><div class="vs">From the assumptions on the left, applied to Amgen's public ROW base</div><div class="outg" id="plOut"></div><div class="ch s mt"><canvas id="plV"></canvas></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt">Finance + technology roadmap</div><div class="vs">From manual effort to insight</div><div class="tw s" id="plTech"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt">Where commercial finance adds value at Amgen</div><div class="vs">Using the public numbers in this report</div><div class="narr" id="plAmg"></div></div>
+  </div>
+</section>
+
+<!-- 8 ML -->
+<section class="page" id="ml">
+  <div class="ph"><div><h1>ML Forecasting &amp; Monte Carlo Simulation</h1><div class="sub">XGBoost, LightGBM, SARIMAX and Prophet vs a manual forecast on Amgen's quarterly revenues, plus simulation of outcomes</div></div><div class="stamp">Rolling one-step-ahead backtest: Q1 2025 – Q3 2026<br>Training data: Q1 2019 onward (31 quarters)</div></div>
+  <div class="ai" id="ai_ml"></div>
+  <div class="g c6" id="mlK"></div>
+  <div class="g c21 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Each model forecasts each test quarter using only data available before it (rolling origin). Click legend items to show or hide models.">Backtest: actual vs model forecasts ⓘ</div><div class="vs">Total revenues, US$ million · click the legend to toggle models</div><div class="ch l"><canvas id="mlBT"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="MAPE = mean absolute percentage error over the 7 test quarters. Lower is better.">Forecast accuracy by model ⓘ</div><div class="vs">MAPE % (bars) and bias % (dots)</div><div class="ch l"><canvas id="mlAcc"></canvas></div></div>
+  </div>
+  <div class="g c3 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Percentage error of each forecast vs actual. Green = within ±2%, amber = 2–5%, red = above 5%.">Error by quarter ⓘ</div><div class="vs">Forecast vs actual, % (positive = over-forecast)</div><div class="tw s" id="mlErr"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Relative importance of each input in the final tree models. Ratio lags = recent year-on-year growth; q1–q4 = seasonality; hz_yoy = quarters where the Horizon acquisition inflated growth.">Feature importance ⓘ</div><div class="vs">Share of total importance, final XGBoost and LightGBM fits</div><div class="ch"><canvas id="mlImp"></canvas></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Each model's forecast for Q4 2026, fitted on all 31 quarters, compared with the Q4 range implied by November 2026 guidance.">Q4 2026 forecast vs guidance-implied range ⓘ</div><div class="vs">US$ million</div><div class="ch"><canvas id="mlQ4"></canvas></div></div>
+  </div>
+  <div class="g c12 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Monte Carlo simulation of Q4 2026 revenue: the ensemble forecast plus random errors drawn from its backtest error distribution.">Monte Carlo 1: will FY2026 land in guidance? ⓘ</div><div class="vs">Ensemble Q4 forecast ± backtest error, 10,000 simulations</div><div id="mc1In"></div><div class="outg" id="mc1Out"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt">Distribution of FY2026 total revenues</div><div class="vs">Simulated outcomes, US$ billion · shaded = guidance range</div><div class="ch l"><canvas id="mc1H"></canvas></div></div>
+  </div>
+  <div class="g c12 mt">
+    <div class="v"><div class="dots">···</div><div class="vt" data-tip="Driver-based simulation of next-year product sales. Each run draws growth-brand growth, LOE erosion, established-brand change and FX from normal distributions with the means and volatilities you set.">Monte Carlo 2: next-year product sales drivers ⓘ</div><div class="vs">Mean and volatility (1 standard deviation) per driver</div><div id="mc2In"></div><button id="mc2Run" style="margin-top:6px;border:0;background:#118DFF;color:#fff;padding:7px 12px;border-radius:2px;font:inherit;font-weight:600;cursor:pointer">Run 10,000 simulations</button></div>
+    <div class="v"><div class="dots">···</div><div class="vt">Distribution of next-year product sales</div><div class="vs">US$ billion · P10 / P50 / P90 and probability of growth</div><div class="outg" id="mc2Out"></div><div class="ch l mt"><canvas id="mc2H"></canvas></div></div>
+  </div>
+  <div class="g c2 mt">
+    <div class="v"><div class="dots">···</div><div class="vt">How the models work</div><div class="vs">Pipeline built in Python (pandas, statsmodels, Prophet, XGBoost, LightGBM)</div><div class="tw s" id="mlHow"></div></div>
+    <div class="v"><div class="dots">···</div><div class="vt">How ML improves the forecasting process</div><div class="vs">From a single manual number to a calibrated range</div><div class="narr" id="mlWhy"></div></div>
+  </div>
+</section>
+
+    <footer><b>Sources:</b> Amgen quarterly and full-year earnings releases (FY2022–FY2025; Q1–Q3 2026) and SEC filings. Some figures are derived from reported figures (FY2025 total revenues and net income; Q3 2026 cost of sales; selected 2025 quarterly brand values from reported growth rates); FY2021–FY2022 cost lines, debt, cash and dividends from prior-year releases. Independent portfolio work by Puneet Bajaj · <a href="https://tinyurl.com/puneetbajaj" target="_blank" rel="noopener">tinyurl.com/puneetbajaj</a> · <a href="https://www.linkedin.com/in/puneetbajaj81" target="_blank" rel="noopener">LinkedIn</a></footer>
+  </main>
+</div>
+<script>
+/* =====================================================================
+   AMGEN: public financial data (US$ million unless stated)
+   Sources: Amgen earnings releases FY2022–FY2025 and Q1–Q3 2026.
+   ===================================================================== */
+const D = (function () {
+  const YRS = ['FY2021', 'FY2022', 'FY2023', 'FY2024', 'FY2025'];
+  const ANN = [
+    { y: 'FY2021', rev: 25979, ps: 24297, cos: 6454, rd: 4819, sga: 5368, oth: 1699, oi: 7639, ni: 5893, eps: 10.28, neps: 13.92, sh: 573, ocf: 9.3, capex: 0.9, fcf: 8.4, div: 4.0, buy: 5.1, dps: 7.04, debt: 33.3, cash: 8.0 },
+    { y: 'FY2022', rev: 26323, ps: 24801, cos: 6406, rd: 4434, sga: 5414, oth: 503, oi: 9566, ni: 6552, eps: 12.11, neps: 17.69, sh: 541, ocf: 9.7, capex: 0.9, fcf: 8.8, div: 4.2, buy: 6.4, dps: 7.76, debt: 38.9, cash: 9.3, vol: 10, nsp: -3, fx: -2 },
+    { y: 'FY2023', rev: 28190, ps: 26910, cos: 8451, rd: 4784, sga: 6179, oth: 879, oi: 7897, ni: 6717, eps: 12.49, neps: 18.65, sh: 538, ocf: 8.5, capex: 1.1, fcf: 7.4, div: 4.6, buy: 0, dps: 8.52, debt: 64.6, cash: 10.9, nmar: 49.8 },
+    { y: 'FY2024', rev: 33424, ps: 32026, cos: 12858, rd: 5964, sga: 7096, oth: 248, oi: 7258, ni: 4090, eps: 7.56, neps: 19.84, sh: 541, ocf: 11.5, capex: 1.1, fcf: 10.4, div: 4.8, buy: 0.2, dps: 9.00, debt: 60.1, cash: 12.0, nmar: 46.9, us: 23301, row: 8725, ncos: 5736, nrd: 5878, nsga: 6782 },
+    { y: 'FY2025', rev: 36771, ps: 35148, cos: 12037, rd: 7272, sga: 7050, oth: 1312, oi: 9100, ni: 7713, eps: 14.23, neps: 21.84, sh: 542, ocf: 10.0, capex: 1.9, fcf: 8.1, div: 5.1, buy: 0, dps: 9.52, debt: 54.6, cash: 9.1, nmar: 46.1, us: 25656, row: 9492, ncos: 6423, nrd: 7183, nsga: 6942, vol: 13, nsp: -3 }
+  ];
+  ANN.forEach((a, i) => { a.gmar = a.oi / a.ps * 100; a.growth = i ? (a.rev / ANN[i - 1].rev - 1) * 100 : null; a.other = a.rev - a.ps; a.noi = a.nmar ? a.ps * a.nmar / 100 : null; });
+
+  // Quarterly (2025 actual, 2026 actual Q1–Q3)
+  const Q = {
+    lab: ['Q1', 'Q2', 'Q3', 'Q4'],
+    rev25: [8149, 9179, 9557, 9886], rev26: [8618, 10054, 10365, null],
+    ps25: [7873, 8771, 9137, 9367], ps26: [8218, 9537, 9883, null],
+    neps25: [4.90, 6.02, 5.64, 5.29], neps26: [5.15, 6.29, 6.45, null],
+    eps25: [3.20, 2.65, 5.93, 2.45], eps26: [3.34, 4.37, 7.08, null],
+    us26: [5773, 6990, 7259], row26: [2445, 2547, 2624],
+    fcf25: [1.0, 1.9, 4.2, 1.0], fcf26: [1.5, 3.5, 3.7, null],
+    nmar26: [45.3, 48.4, 47.3], goi26: [2666, 3514, 3710], ncos26: [1603, 1874, 1908], nrd26: [1711, 1851, 2105], nsga26: [1583, 1717, 1677]
+  };
+
+  // Product sales: FY2023, FY2024, FY2025 (US, ROW) — therapeutic area, bucket (G growth, E erosion/LOE, B base)
+  const P = [
+    ['Repatha', 'General Medicine', 1635, 2222, 1663, 1353, 'G'], ['EVENITY', 'General Medicine', 1160, 1563, 1600, 500, 'G'], ['Prolia', 'General Medicine', 4048, 4374, 2978, 1436, 'E'],
+    ['TEPEZZA', 'Rare Disease', 448, 1851, 1758, 145, 'G'], ['KRYSTEXXA', 'Rare Disease', 272, 1185, 1340, 0, 'G'], ['UPLIZNA', 'Rare Disease', 65, 379, 528, 127, 'G'], ['TAVNEOS', 'Rare Disease', 134, 283, 423, 36, 'G'], ['Ultra-Rare products', 'Rare Disease', 164, 758, 685, 34, 'B'],
+    ['TEZSPIRE', 'Inflammation', 567, 972, 1478, 0, 'G'], ['Otezla', 'Inflammation', 2188, 2126, 1839, 426, 'E'], ['Enbrel', 'Inflammation', 3697, 3316, 2199, 27, 'E'], ['AMJEVITA/AMGEVITA', 'Inflammation', 626, 761, 48, 549, 'E'], ['PAVBLU', 'Inflammation', 0, 31, 691, 9, 'G'], ['WEZLANA/WEZENLA', 'Inflammation', 0, 27, 123, 150, 'G'],
+    ['BLINCYTO', 'Oncology', 861, 1216, 1049, 510, 'G'], ['Vectibix', 'Oncology', 984, 1045, 604, 571, 'G'], ['KYPROLIS', 'Oncology', 1403, 1503, 913, 499, 'E'], ['LUMAKRAS/LUMYKRAS', 'Oncology', 280, 350, 211, 152, 'G'], ['XGEVA', 'Oncology', 2112, 2225, 1355, 729, 'E'], ['Nplate', 'Oncology', 1477, 1456, 1027, 497, 'G'], ['IMDELLTRA', 'Oncology', 0, 115, 513, 114, 'G'], ['MVASI', 'Oncology', 800, 727, 573, 198, 'E'],
+    ['Aranesp', 'Established', 1362, 1342, 416, 973, 'B'], ['Parsabiv', 'Established', 362, 356, 192, 161, 'B'], ['Neulasta', 'Established', 848, 431, 359, 76, 'B'], ['Other products', 'Established', 1417, 1412, 1091, 220, 'B']
+  ].map(([n, ta, f23, f24, us, row, b]) => ({ n, ta, f23, f24, us, row, f25: us + row, b, g: f24 ? ((us + row) / f24 - 1) * 100 : null, rowSh: (us + row) ? row / (us + row) * 100 : 0 }));
+
+  // 2026 quarterly brand sales (reported) and 2025 comparatives (Q2 reported; Q1, Q3 derived from reported growth rates)
+  const PQ = {
+    'Repatha': { q25: [654, 696, 792, 870], q26: [876, 953, 1085] }, 'EVENITY': { q25: [443, 518, 540, 599], q26: [562, 714, 751] },
+    'Prolia': { q25: [1101, 1122, 1149, 1042], q26: [727, 759, 632] }, 'XGEVA': { q25: [563, 532, null, null], q26: [411, 352, null] },
+    'TEZSPIRE': { q25: [286, 342, 376, null], q26: [343, 486, 538] }, 'UPLIZNA': { q25: [91, 176, 155, null], q26: [262, 335, 451] },
+    'BLINCYTO': { q25: [371, 384, 391, null], q26: [415, 472, 496] }, 'KRYSTEXXA': { q25: [236, 349, 320, null], q26: [255, 400, 419] },
+    'TEPEZZA': { q25: [380, 505, 560, null], q26: [490, 576, 526] }, 'Otezla': { q25: [435, 618, null, null], q26: [431, 491, null] },
+    'Enbrel': { q25: [508, 604, null, null], q26: [320, 580, null] }, 'Nplate': { q25: [312, 369, null, null], q26: [412, 430, null] }
+  };
+  const GUIDE = [
+    { d: 'Feb 2026', lo: 37.0, hi: 38.4, elo: 21.60, ehi: 23.00 }, { d: 'Apr 2026', lo: 37.1, hi: 38.5, elo: 21.70, ehi: 23.10 },
+    { d: 'Aug 2026', lo: 38.2, hi: 39.4, elo: 22.30, ehi: 23.50 }, { d: 'Nov 2026', lo: 38.9, hi: 39.7, elo: 22.90, ehi: 23.70 }
+  ];
+  return { YRS, ANN, Q, P, PQ, GUIDE, Q3: { debt: 54.0, cash: 13.2, capexG: 2.6, buyG: 3.0, dps26: 10.08, divQ: 2.52 } };
+})();
+
+
+/* =====================================================================
+   REPORT LOGIC (Power BI-style)
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const A = D.ANN;
+const nf = (v, d = 0) => Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const m = (v, d = 0) => (v < 0 ? '−' : '') + '$' + nf(v, d) + 'M';
+const bn = (v, d = 1) => (v < 0 ? '−' : '') + '$' + nf(v / 1000, d) + 'B';
+const b$ = (v, d = 1) => (v < 0 ? '−' : '') + '$' + nf(v, d) + 'B';
+const usd = (v, d = 2) => (v < 0 ? '−' : '') + '$' + nf(v, d);
+const pc = (v, d = 1) => (v < 0 ? '−' : '') + nf(v, d) + '%';
+const sg = (v, d = 1, u = '%') => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(v, d) + u;
+const pts = (v, d = 1) => sg(v, d, ' pts');
+const cls = (v, up = true) => v === 0 || v == null ? 'fl' : ((v > 0) === up ? 'up' : 'dn');
+const sum = a => a.reduce((x, y) => x + (y || 0), 0);
+const PB = ['#118DFF', '#12239E', '#E66C37', '#6B007B', '#E044A7', '#744EC2', '#D9B300', '#D64550', '#1AAB40', '#15C6F4'];
+const TAC = { 'General Medicine': '#118DFF', 'Rare Disease': '#744EC2', 'Inflammation': '#1AAB40', 'Oncology': '#E66C37', 'Established': '#8a8886' };
+const G = D.GUIDE[D.GUIDE.length - 1], GMID = (G.lo + G.hi) / 2;
+const YTD = { rev: sum(D.Q.rev26), rev25: sum(D.Q.rev25.slice(0, 3)), ps: sum(D.Q.ps26), ps25: sum(D.Q.ps25.slice(0, 3)), neps: sum(D.Q.neps26), neps25: sum(D.Q.neps25.slice(0, 3)), eps: sum(D.Q.eps26), eps25: sum(D.Q.eps25.slice(0, 3)), fcf: sum(D.Q.fcf26), fcf25: sum(D.Q.fcf25.slice(0, 3)) };
+
+Chart.defaults.font.family = '"Segoe UI",-apple-system,Roboto,Arial,sans-serif'; Chart.defaults.font.size = 11; Chart.defaults.color = '#605e5c';
+Chart.defaults.maintainAspectRatio = false; Chart.defaults.animation = false;
+Chart.defaults.plugins.legend.position = 'top'; Chart.defaults.plugins.legend.align = 'start';
+Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: 'circle' });
+Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: '#fff', titleColor: '#252423', bodyColor: '#252423', footerColor: '#605e5c', footerFont: { weight: 'normal', size: 11 }, borderColor: '#c8c6c4', borderWidth: 1, padding: 8, cornerRadius: 2, mode: 'index', intersect: false });
+const yA = (e = {}) => Object.assign({ grid: { color: '#edebe9', drawTicks: false }, border: { display: false }, ticks: { padding: 6 } }, e);
+const xA = (e = {}) => Object.assign({ grid: { display: false }, border: { color: '#c8c6c4' } }, e);
+const bar = (label, data, color, e = {}) => Object.assign({ type: 'bar', label, data, backgroundColor: color, borderRadius: 0, maxBarThickness: 34 }, e);
+const line = (label, data, color, e = {}) => Object.assign({ type: 'line', label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0 }, e);
+const CH = {};
+function chart(id, cfg) { if (CH[id]) { CH[id].data = cfg.data; if (cfg.options) CH[id].options = cfg.options; CH[id].update(); return CH[id]; } CH[id] = new Chart($(id), cfg); return CH[id]; }
+const tM = c => (c.dataset.label ? c.dataset.label + ': ' : '') + m(c.parsed.y ?? c.parsed.x);
+const tB = c => (c.dataset.label ? c.dataset.label + ': ' : '') + b$(c.parsed.y ?? c.parsed.x);
+const dataLabels = (fmt, opt = {}) => ({ id: 'dl' + Math.random(), afterDatasetsDraw(c) { const { ctx } = c; ctx.save(); ctx.font = '600 10.5px "Segoe UI",Arial'; ctx.fillStyle = opt.color || '#252423'; ctx.textAlign = opt.h ? 'left' : 'center';
+  c.data.datasets.forEach((ds, i) => { if (opt.only != null && i !== opt.only) return; const meta = c.getDatasetMeta(i); if (meta.hidden || meta.type === 'line') return; meta.data.forEach((el, j) => { const v = ds.data[j]; if (v == null) return; const val = Array.isArray(v) ? v[1] - v[0] : v; if (opt.h) ctx.fillText(fmt(val), el.x + 4, el.y + 3); else ctx.fillText(fmt(val), el.x, (val >= 0 ? el.y - 4 : el.y + 12)); }); }); ctx.restore(); } });
+function spark(id, data, color) { chart(id, { type: 'line', data: { labels: data.map((_, i) => i), datasets: [{ data, borderColor: color, backgroundColor: color + '22', fill: true, borderWidth: 1.6, pointRadius: 0, tension: .3 }] }, options: { animation: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } } }); }
+const TIPS = {
+  'Revenue 2026 YTD': 'Total revenues Jan–Sep 2026 (product sales + other revenues). Q1 $8.6B, Q2 $10.1B, Q3 $10.4B.',
+  'Non-GAAP EPS YTD': 'Non-GAAP diluted EPS Jan–Sep 2026: Q1 $5.15, Q2 $6.29, Q3 $6.45. Excludes acquisition amortisation and other items.',
+  'Non-GAAP op. margin': 'Non-GAAP operating income ÷ product sales. Q1 45.3%, Q2 48.4%, Q3 47.3% in 2026.',
+  'ROW product sales YTD': 'Product sales outside the US, Jan–Sep 2026: Q1 $2.45B, Q2 $2.55B, Q3 $2.62B.',
+  'Free cash flow YTD': 'Operating cash flow minus capital expenditure. 2026: Q1 $1.5B, Q2 $3.5B, Q3 $3.7B.',
+  '2026 revenue guidance': 'Guidance history: Feb $37.0–38.4B · Apr $37.1–38.5B · Aug $38.2–39.4B · Nov $38.9–39.7B.',
+  'Brands in selection': 'Number of reported product lines matching the slicers.',
+  'Brands growing >15% (FY25)': 'Brands in the selection with FY2025 sales growth above 15%.',
+  'Brands declining (FY25)': 'Brands in the selection with lower FY2025 sales than FY2024.',
+  'ROW product sales FY2025': 'Rest-of-world product sales: FY2024 $8.7B → FY2025 $9.5B.',
+  'US product sales FY2025': 'US product sales: FY2024 $23.3B → FY2025 $25.7B.',
+  'ROW share of product sales': 'ROW ÷ total product sales. FY2024 27.2%, FY2025 27.0%, 2026 YTD 27.6%.',
+  'ROW sales 2026 YTD': 'Q1 $2,445M · Q2 $2,547M · Q3 $2,624M.',
+  'Growth brands FY2025': 'Repatha, EVENITY, TEZSPIRE, TEPEZZA, KRYSTEXXA, UPLIZNA, TAVNEOS, BLINCYTO, IMDELLTRA, Nplate, Vectibix, LUMAKRAS, PAVBLU, WEZLANA.',
+  'LOE / erosion brands FY2025': 'Prolia, XGEVA, Enbrel, Otezla, KYPROLIS, MVASI, AMJEVITA.',
+  'Prolia Jan–Sep 2026': 'Q1 $727M (−34%) · Q2 $759M (−32%) · Q3 $632M (−45%). Biosimilars launched globally.',
+  'Repatha Jan–Sep 2026': 'Q1 $876M (+34%) · Q2 $953M (+37%) · Q3 $1,085M (+37%). Volume-driven.',
+  'Non-GAAP op. margin FY25': 'FY2023 49.8% · FY2024 46.9% · FY2025 46.1% · 2026 quarters 45.3%, 48.4%, 47.3%.',
+  'Non-GAAP R&D FY25': 'FY2024 $5.9B → FY2025 $7.2B, driven by MariTide Phase 3 and early pipeline.',
+  'Non-GAAP SG&A FY25': 'FY2024 $6.8B → FY2025 $6.9B: commercial spend nearly flat while sales grew 10%.',
+  'Free cash flow FY25': 'FY2021 $8.4B · FY2022 $8.8B · FY2023 $7.4B · FY2024 $10.4B · FY2025 $8.1B.',
+  'Debt (Sep 2026)': 'Debt rose to $64.6B after the Horizon acquisition (Oct 2023); ~3.2× EBITDA at end-2025.',
+  'Dividend per share': 'Paid per share: FY2021 $7.04 · FY2022 $7.76 · FY2023 $8.52 · FY2024 $9.00 · FY2025 $9.52 · 2026 $2.52/quarter.',
+  'Revenue guidance (Nov)': 'Range narrowed from $1.4B (Feb) to $0.8B (Nov) as actuals replaced forecast.',
+  'Non-GAAP EPS guidance': 'Feb $21.60–23.00 · Apr $21.70–23.10 · Aug $22.30–23.50 · Nov $22.90–23.70. GAAP EPS guide $18.34–19.28.',
+  'Implied Q4 revenue': 'Guidance range minus Jan–Sep actual revenues of $29.0B.',
+  'Implied Q4 non-GAAP EPS': 'EPS guidance range minus Jan–Sep non-GAAP EPS of $17.89.'
+};
+function kpis(el, K) { K.forEach(k => { if (!k[4] && TIPS[k[0]]) k[4] = TIPS[k[0]]; if (!k[4] && /^Product sales \(/.test(k[0])) k[4] = 'Sum of product sales for the brands in the current slicer selection.'; }); $(el).innerHTML = K.map((k, i) => `<div class="kpi k${(i % 6) + 1}"${k[4] ? ` data-tip="${k[4].replace(/"/g, '&quot;')}"` : ''}><div class="l">${k[0]}</div><div class="n">${k[1]}</div><div class="d">${k[2] || ''}</div>${k[3] ? `<div class="sk"><canvas id="${el}_s${i}"></canvas></div>` : ''}</div>`).join(''); K.forEach((k, i) => { if (k[3]) spark(el + '_s' + i, k[3], PB[i % PB.length]); }); }
+function slider(id, label, min, max, step, val, fmt) { return `<div class="sl"><div class="h"><span>${label}</span><span id="${id}V"></span></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" data-f="${fmt}"></div>`; }
+const FMT = { pct: v => nf(+v, (+v) % 1 ? 1 : 0) + '%', spct: v => sg(+v, (+v) % 1 ? 1 : 0), b: v => '$' + nf(+v, 1) + 'B', n: v => (+v).toLocaleString('en-US'), yr: v => v + ' yrs' };
+function bind(ids, cb) { ids.forEach(id => { const el = $(id); const up = () => $(id + 'V').textContent = FMT[el.dataset.f](el.value); el.addEventListener('input', () => { up(); cb(); }); up(); }); }
+const val = id => +$(id).value;
+const outg = (el, rows) => $(el).innerHTML = rows.map(x => `<div><div class="l">${x[0]}</div><div class="n">${x[1]}</div></div>`).join('');
+function waterfall(id, steps, opts = {}) {
+  let run = 0; const data = steps.map(([l, v, t]) => { if (t === 'total') { run = v; return [0, v]; } const s = run; run += v; return [s, run]; });
+  const colors = steps.map(([l, v, t]) => t === 'total' ? '#118DFF' : (v >= 0 ? '#1AAB40' : '#D64550'));
+  const f = opts.fmt || m;
+  return chart(id, { type: 'bar', data: { labels: steps.map(s => s[0]), datasets: [{ data, backgroundColor: colors, maxBarThickness: 48 }] },
+    options: { plugins: { legend: { display: false }, tooltip: { mode: 'nearest', intersect: true, callbacks: { label: c => { const s = steps[c.dataIndex]; return s[2] === 'total' ? f(s[1]) : (s[1] >= 0 ? '+' : '') + f(s[1]); }, footer: it => { const s = steps[it[0].dataIndex]; return s[2] === 'total' ? '' : `${sg(s[1] / steps[0][1] * 100)} of ${steps[0][0]}`; } } } },
+      scales: { x: xA({ ticks: { font: { size: 10.5 }, maxRotation: 0, autoSkip: false, callback: function (v) { const l = this.getLabelForValue(v); return l.length > 12 ? l.split(' ') : l; } } }), y: yA({ beginAtZero: opts.zero !== false, ...(opts.min != null ? { min: opts.min } : {}) }) } },
+    plugins: [dataLabels(v => (Math.abs(v) >= 1000 ? nf(v / 1000, 1) + 'B' : nf(v, 0)))] });
+}
+
+/* ---------- pages ---------- */
+const RENDER = {}, DONE = {};
+function show(t) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === t));
+  if (!DONE[t] && RENDER[t]) { RENDER[t](); DONE[t] = 1; }
+  if (history.replaceState) history.replaceState(null, '', '#' + t);
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => show(b.dataset.t));
+
+/* ---------- shared content (used by pages and Q&A) ---------- */
+const C = {
+  summary: () => [
+    `<b>Growth:</b> total revenues rose from ${bn(A[0].rev)} (FY2021) to ${bn(A[4].rev)} (FY2025), a ${pc((Math.pow(A[4].rev / A[0].rev, .25) - 1) * 100)} CAGR, helped by Horizon (Oct 2023) and volume growth.`,
+    `<b>2026 to date:</b> revenues ${bn(YTD.rev)} (${sg((YTD.rev / YTD.rev25 - 1) * 100)}) and non-GAAP EPS ${usd(YTD.neps)} (${sg((YTD.neps / YTD.neps25 - 1) * 100)}); guidance raised three times to $${G.lo}–${G.hi}B.`,
+    `<b>Volume-led:</b> FY2025 product sales +10% on +13% volume and −3% net selling price.`,
+    `<b>Growth vs erosion:</b> Repatha, EVENITY and TEZSPIRE grew 37–43% in Q3 2026 while Prolia fell 45% as biosimilars launched.`,
+    `<b>International:</b> ROW sales ${bn(A[4].row)} (${pc(A[4].row / A[4].ps * 100, 0)} of product sales) in FY2025.`,
+    `<b>Cash:</b> FY2025 free cash flow ${b$(A[4].fcf)}; debt down from $64.6B (2023) to ${b$(D.Q3.debt)} (Sep 2026).`],
+  watch: ['<b>Pace of biosimilar erosion</b> on Prolia and XGEVA, market by market', '<b>Net price pressure</b>: growth is volume-led while net price falls 2–4% a year', '<b>Mix and cost of sales</b>: non-GAAP cost of sales rose to 19.6% of product sales in Q2 2026', '<b>Investment discipline</b>: R&amp;D +22% in FY2025 while SG&amp;A was flat', '<b>Deleveraging</b>: ~3.2× debt-to-EBITDA at end-2025'],
+  swot: { Strengths: ['Fourteen products above $1B', 'Volume growth of 13% in FY2025', 'Non-GAAP operating margin ~46–48%', 'Free cash flow $8–10B a year'], Weaknesses: ['High debt after Horizon', 'Net price declining', 'Large LOE exposure (~39% of sales)', 'Rising cost of sales on mix'], Opportunities: ['MariTide obesity programme', 'Biosimilars portfolio', 'New launches (TEZSPIRE, UPLIZNA, IMDELLTRA)', 'International growth of newer brands'], Threats: ['Biosimilar erosion', 'US drug pricing policy', 'Competition in obesity and immunology', 'FX on ~27% ROW sales'] },
+  qa: [['How fast will Prolia and XGEVA erode?', 'Erosion accelerated through 2026 (Prolia −45% in Q3) as biosimilars launched globally; the answer needs curves by market with the volume and net price split.'], ['Why is cost of sales rising?', 'Mix toward lower-margin products and biosimilars plus manufacturing investment: non-GAAP cost of sales rose from 17.7% to 19.6% of product sales in Q2 2026.'], ['Is R&D spend sustainable?', 'R&D rose 22% in FY2025 on MariTide and early pipeline while SG&A stayed flat, holding non-GAAP operating margin at ~46–48%.'], ['What about US drug pricing?', 'Net price falls 2–4% a year; Enbrel fell 33% in FY2025 after Medicare negotiation. Volume and launches have more than offset price so far.']],
+  messages: ['Volume-led growth: 22 products grew double digits in Q2 2026', 'Growth brands are outrunning erosion', `Guidance raised again: $${G.lo}–${G.hi}B revenue, $${G.elo.toFixed(2)}–${G.ehi.toFixed(2)} non-GAAP EPS`, 'Investing in MariTide and the pipeline, funded by SG&amp;A discipline', `Debt reduced to ${b$(D.Q3.debt)}; dividend +6%; up to $3B buybacks`],
+  d30: ['Meet GM&amp;P finance leaders across regions; map pain points', 'Map planning calendar, data sources, tools (e.g. Anaplan) and handoffs', 'Assess the team of ~7: skills and workload', 'Agree 3 priorities and success measures'],
+  d60: ['Agree RACI and service levels with regional and local finance', 'Standardise one forecast template and one monthly pack', 'Start a monthly forecast-accuracy and bias review', 'Hire for gaps; set career paths'],
+  d90: ['Deliver 2–3 automation quick wins', 'Pilot a baseline statistical forecast for selected brands and markets', 'Publish an OpEx productivity view by brand and market', 'Present a 12-month scope roadmap to GM&amp;P finance leadership'],
+  fit: [['Revenue and OpEx planning and forecasting (short-term, budget, LRP)', 'Led AOP, monthly rolling forecasts and LRP for a ~$7B business; CFO pack for the Americas and Europe by WD 7–8', 'p-g'], ['Build and scale a finance team in India', 'Set up and led the FP&amp;A, Analytics &amp; Transformation pillar of Agilent\'s India Finance CoE', 'p-g'], ['Standardise processes with local flexibility', 'Standardised planning, close and reporting across BUs, regions and currencies; SOPs and service levels', 'p-g'], ['Insight on revenue, commercial investment and productivity', 'Price-volume-mix, product and customer profitability, deal-desk pricing, cost allocation and headcount models', 'p-g'], ['Automation, analytics, AI and standardised data', 'ML forecasts >95% accuracy, Revenue Control Tower, GenAI commentary, Snowflake/Fabric data; 4,000+ hours saved', 'p-g'], ['Governance, controls and service expectations', 'SOX environment, audit trails, data-quality and reconciliation controls, SEC 10-K/10-Q support', 'p-g'], ['Influence in a matrixed global organisation', '19 years working with CFO staff, BU and regional finance, IT and partners (Deloitte, Cognizant)', 'p-g'], ['Biopharma commercial finance (gross-to-net, LOE, market access)', 'Life sciences industry (Agilent serves pharma); gross-to-net and LOE are new: fast learning curve', 'p-a']],
+  ops: [['Data consolidation &amp; reporting', 0, 6, '#118DFF', 'Wave 1'], ['OpEx tracking &amp; variance drafts', 1, 7, '#118DFF', 'Wave 1'], ['Driver-based revenue &amp; OpEx models', 5, 12, '#744EC2', 'Wave 2'], ['Gross-to-net &amp; volume-price analytics', 6, 13, '#744EC2', 'Wave 2'], ['Erosion &amp; launch analytics', 10, 18, '#E66C37', 'Wave 3'], ['ML forecasting at scale', 9, 18, '#E66C37', 'Wave 3'], ['Business partnering support', 12, 18, '#1AAB40', 'Wave 3']],
+  tech: [['1. Standardise data', 'One governed model for sales, gross-to-net, OpEx and headcount', 'Single source of truth'], ['2. Automate', 'Data loads, reconciliations, reporting packs', 'Hours back to analysis'], ['3. Visualise', 'Self-service dashboards like this one', 'Faster answers'], ['4. Predict', 'ML baselines and erosion curves; bias tracking', 'Better accuracy'], ['5. GenAI with review', 'Variance commentary drafts, Q&amp;A on finance data', 'Faster insight, controlled']],
+  team: [['Revenue planning &amp; forecasting', 3, 6], ['Commercial OpEx &amp; productivity', 2, 4], ['Reporting &amp; insights', 1, 3], ['Analytics &amp; automation', 1, 3]],
+  kpi: [['Forecast accuracy', 'Within agreed range by market', 'Monthly'], ['Forecast bias', 'Close to zero', 'Monthly'], ['Reporting timeliness', 'By agreed working day', 'Monthly'], ['Manual hours removed', 'Tracked by process', 'Quarterly'], ['Stakeholder satisfaction', 'Regional/local finance survey', 'Semi-annual'], ['Scope moved to India', 'Live with SLAs met', 'Quarterly'], ['Team health', 'Retention, promotions, skills', 'Quarterly']],
+  amg: () => { const pr = D.P.find(p => p.n === 'Prolia'), f = A[4]; return [`<b>Erosion forecasting:</b> Prolia (${bn(pr.f25)}, ${bn(pr.row)} ex-US) fell 45% in Q3 2026; market-level erosion curves protect guidance.`, `<b>International scale:</b> ${bn(f.row)} of ROW sales across many markets with different pricing and currencies: ideal for a standard framework run from India.`, `<b>Net price vs volume:</b> +13% volume, −3% net price in FY2025; gross-to-net analytics matter as much as volume.`, `<b>Commercial OpEx productivity:</b> SG&amp;A flat at ${bn(f.nsga)} (non-GAAP) while R&amp;D +22%; commercial spend must fund growth brands without growing with revenue.`, `<b>Launches:</b> TEZSPIRE, UPLIZNA, IMDELLTRA, EVENITY and Repatha need launch tracking and investment-return views by market.`]; }
+};
+const bm = v => (v < 0 ? '−' : '+') + '$' + nf(Math.abs(v) / 1000, 1) + 'B';
+const li = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+
+
+/* ---------- key insights helper ---------- */
+const aiBox = (id, items) => { const el = $(id); if (el) el.innerHTML = `<div class="h">Key insights<span>Generated automatically from the data model · updates with slicers and what-if parameters</span></div>${li(items)}`; };
+
+/* =================== 1 EXEC =================== */
+RENDER.exec = function () {
+  kpis('exK', [
+    ['Revenue 2026 YTD', bn(YTD.rev), `<span class="up">${sg((YTD.rev / YTD.rev25 - 1) * 100)}</span> vs Jan–Sep 2025`, [...D.Q.rev25, ...D.Q.rev26.slice(0, 3)]],
+    ['Non-GAAP EPS YTD', usd(YTD.neps), `<span class="up">${sg((YTD.neps / YTD.neps25 - 1) * 100)}</span> YoY`, [...D.Q.neps25, ...D.Q.neps26.slice(0, 3)]],
+    ['Non-GAAP op. margin', pc(sum(D.Q.ps26.map((p, i) => p * D.Q.nmar26[i] / 100)) / YTD.ps * 100), 'Jan–Sep 2026 · FY2025 46.1%', [49.8, 46.9, 46.1, ...D.Q.nmar26]],
+    ['ROW product sales YTD', bn(sum(D.Q.row26)), pc(sum(D.Q.row26) / YTD.ps * 100) + ' of product sales', [...D.Q.row26]],
+    ['Free cash flow YTD', b$(YTD.fcf), `<span class="up">${sg((YTD.fcf / YTD.fcf25 - 1) * 100)}</span> YoY`, [...D.Q.fcf25, ...D.Q.fcf26.slice(0, 3)]],
+    ['2026 revenue guidance', '$' + G.lo + '–' + G.hi + 'B', 'Raised from $37.0–38.4B (Feb)', D.GUIDE.map(g => (g.lo + g.hi) / 2)]
+  ]);
+  chart('exQ', { data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [line('YoY growth %', D.Q.rev26.map((v, i) => v ? (v / D.Q.rev25[i] - 1) * 100 : null), '#E66C37', { yAxisID: 'y1' }), bar('2025', D.Q.rev25, '#12239E'), bar('2026', D.Q.rev26, '#118DFF')] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label.startsWith('YoY') ? 'YoY: ' + sg(c.parsed.y) : c.dataset.label + ': ' + m(c.parsed.y), footer: it => { const i = it[0].dataIndex; return D.Q.rev26[i] ? `Change: +${m(D.Q.rev26[i] - D.Q.rev25[i])} · Product sales ${m(D.Q.ps26[i])} · Non-GAAP EPS ${usd(D.Q.neps26[i])}` : 'Q4 2026 not yet reported · Q4 2025 ' + m(D.Q.rev25[3]); } } } }, scales: { x: xA(), y: yA({ beginAtZero: true }), y1: yA({ position: 'right', beginAtZero: true, max: 12, grid: { display: false }, ticks: { callback: v => v + '%' } }) } },
+    plugins: [dataLabels(v => nf(v / 1000, 1) + 'B', { only: 2 })] });
+  const ach = YTD.rev / 1000 / GMID * 100;
+  chart('exGauge', { type: 'doughnut', data: { labels: ['YTD actual', 'Remaining to midpoint'], datasets: [{ data: [YTD.rev / 1000, GMID - YTD.rev / 1000], backgroundColor: ['#118DFF', '#edebe9'], borderWidth: 0 }] }, options: { rotation: -90, circumference: 180, cutout: '72%', plugins: { legend: { display: false }, tooltip: { mode: 'nearest', callbacks: { label: c => c.label + ': ' + b$(c.parsed) } } } } });
+  $('exGaugeT').innerHTML = `<div style="font-size:24px;font-weight:600;color:#252423">${pc(ach, 0)}</div>${b$(YTD.rev / 1000)} of ${b$(GMID, 2)} midpoint · Q4 needs ${b$(GMID - YTD.rev / 1000)}`;
+  const tas = Object.keys(TAC), tv = tas.map(t => sum(D.P.filter(p => p.ta === t).map(p => p.f25)));
+  chart('exTA', { type: 'doughnut', data: { labels: tas, datasets: [{ data: tv, backgroundColor: tas.map(t => TAC[t]), borderColor: '#fff', borderWidth: 2 }] }, options: { cutout: '58%', plugins: { legend: { position: 'right', align: 'center' }, tooltip: { mode: 'nearest', callbacks: { label: c => `${c.label}: ${m(c.parsed)} (${pc(c.parsed / sum(tv) * 100, 0)})` } } } } });
+  const labs = [...D.YRS.map(y => y.replace('FY20', 'FY')), '2026G'];
+  chart('exRev', { data: { labels: labs, datasets: [line('Non-GAAP op. margin %', [null, null, ...A.slice(2).map(a => a.nmar), null], '#E66C37', { yAxisID: 'y1' }), bar('Total revenues', [...A.map(a => a.rev / 1000), GMID], labs.map((_, i) => i === 5 ? '#9fd1ff' : '#118DFF'))] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label.startsWith('Non') ? 'Margin: ' + pc(c.parsed.y) : 'Revenue: ' + b$(c.parsed.y), footer: it => { const i = it[0].dataIndex; if (i === 5) return 'Nov 2026 guidance $' + G.lo + '–' + G.hi + 'B'; const a = A[i]; return [`Growth ${a.growth == null ? 'n/a' : sg(a.growth)} · Product sales ${bn(a.ps)}`, `Non-GAAP EPS ${usd(a.neps)} · GAAP EPS ${usd(a.eps)}`]; } } } }, scales: { x: xA(), y: yA({ beginAtZero: true }), y1: yA({ position: 'right', min: 40, max: 55, grid: { display: false }, ticks: { callback: v => v + '%' } }) } },
+    plugins: [dataLabels(v => nf(v, 1), { only: 1 })] });
+  $('exNarr').innerHTML = li(C.summary());
+
+  /* ---- YoY comparison ---- */
+  const c5 = A[4], c4 = A[3];
+  const Y = [['Total revenues', c4.rev, c5.rev, 1, 'm'], ['Product sales', c4.ps, c5.ps, 1, 'm'], ['  US product sales', c4.us, c5.us, 1, 'm'], ['  ROW product sales', c4.row, c5.row, 1, 'm'], ['Other revenues', c4.other, c5.other, 1, 'm'],
+    ['Non-GAAP cost of sales', c4.ncos, c5.ncos, 0, 'm'], ['Non-GAAP R&D', c4.nrd, c5.nrd, 0, 'm'], ['Non-GAAP SG&A', c4.nsga, c5.nsga, 0, 'm'], ['Non-GAAP operating margin', c4.nmar, c5.nmar, 1, 'p'], ['GAAP operating income', c4.oi, c5.oi, 1, 'm'],
+    ['Net income (GAAP)', c4.ni, c5.ni, 1, 'm'], ['Non-GAAP EPS ($)', c4.neps, c5.neps, 1, 'd'], ['GAAP EPS ($)', c4.eps, c5.eps, 1, 'd'], ['Free cash flow ($B)', c4.fcf, c5.fcf, 1, 'b'], ['Debt, year-end ($B)', c4.debt, c5.debt, 0, 'b'], ['Dividend per share ($)', c4.dps, c5.dps, 1, 'd']];
+  const fy = (v, k) => k === 'm' ? nf(v) : k === 'p' ? pc(v) : k === 'd' ? usd(v) : nf(v, 1);
+  const mxg = Math.max(...Y.filter(r => r[4] !== 'p').map(r => Math.abs((r[2] / r[1] - 1) * 100)));
+  $('exYoY').innerHTML = '<table class="mx"><thead><tr><th>Line</th><th>FY2024</th><th>FY2025</th><th>Change</th><th>% chg</th><th style="width:26%"></th></tr></thead><tbody>' + Y.map(([l, a, b, up, k]) => {
+    const dv = b - a, pct = k === 'p' ? null : (b / a - 1) * 100, good = up ? dv >= 0 : dv <= 0, col = good ? '#1AAB40' : '#D64550', w = pct == null ? Math.min(48, Math.abs(dv) * 10) : Math.min(48, Math.abs(pct) / 40 * 48);
+    const sgn = dv > 0 ? '+' : dv < 0 ? '−' : '';
+    const barc = `<div style="position:relative;height:14px"><div style="position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid #c8c6c4"></div><div style="position:absolute;top:1px;height:12px;background:${col};${(pct ?? dv) >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></div></div>`;
+    return `<tr data-tip="${l.trim()}: FY2024 ${fy(a, k)} → FY2025 ${fy(b, k)}${pct != null && Math.abs(pct) > 40 ? ' | Bar capped at ±40%' : ''}"><td>${l.startsWith('  ') ? '&nbsp;&nbsp;' + l.trim() : '<b>' + l + '</b>'}</td><td>${fy(a, k)}</td><td><b>${fy(b, k)}</b></td><td class="${good ? 'up' : 'dn'}">${k === 'p' ? pts(dv) : sgn + fy(Math.abs(dv), k)}</td><td class="${good ? 'up' : 'dn'}" style="font-weight:600">${pct == null ? pts(dv) : sg(pct)}</td><td>${barc}</td></tr>`; }).join('') + '</tbody></table><div class="note">Green = favourable, red = unfavourable (rising costs shown as unfavourable). FY2025 GAAP results include a $1.2B Otezla impairment; non-GAAP excludes it and acquisition amortisation. FY2024 GAAP was depressed by Horizon amortisation, which flatters GAAP growth.</div>';
+  const vol = c4.ps * .13, nsp = -c4.ps * .03, oth = c5.ps - c4.ps - vol - nsp;
+  waterfall('exBr', [['FY2024 revenues', c4.rev, 'total'], ['Volume (+13%)', vol], ['Net selling price (−3%)', nsp], ['FX & inventory', oth], ['Other revenues', c5.other - c4.other], ['FY2025 revenues', c5.rev, 'total']], { zero: false, min: 30000 });
+  const qg = k => D.Q[k + '26'].slice(0, 3).map((v, i) => (v / D.Q[k + '25'][i] - 1) * 100);
+  chart('exQY', { type: 'bar', data: { labels: ['Q1 2026', 'Q2 2026', 'Q3 2026'], datasets: [bar('Total revenues', qg('rev'), '#118DFF'), bar('Product sales', qg('ps'), '#12239E'), bar('Non-GAAP EPS', qg('neps'), '#E66C37'), bar('Free cash flow', qg('fcf'), '#1AAB40')] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + sg(c.parsed.y), footer: it => { const i = it[0].dataIndex; return `Revenues ${m(D.Q.rev25[i])} → ${m(D.Q.rev26[i])}`; } } } }, scales: { x: xA(), y: yA({ ticks: { callback: v => v + '%' } }) } }, plugins: [dataLabels(v => sg(v, 0))] });
+  const gr = (k, i) => (A[i][k] / A[i - 1][k] - 1) * 100, yi = [1, 2, 3, 4];
+  chart('exAY', { data: { labels: yi.map(i => D.YRS[i].replace('FY20', 'FY')), datasets: [line('Total revenues', yi.map(i => gr('rev', i)), '#118DFF'), line('Product sales', yi.map(i => gr('ps', i)), '#12239E'), line('Non-GAAP EPS', yi.map(i => gr('neps', i)), '#E66C37'), line('Dividend per share', yi.map(i => gr('dps', i)), '#1AAB40')] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + sg(c.parsed.y), footer: it => ['', 'FY2023: Horizon closed Oct 2023', 'FY2024: first full year of Horizon', 'FY2025: volume +13%, net price −3%'][it[0].dataIndex] || '' } } }, scales: { x: xA(), y: yA({ ticks: { callback: v => v + '%' } }) } } });
+  const tas2 = Object.keys(TAC), t24 = tas2.map(t => sum(D.P.filter(x => x.ta === t).map(x => x.f24))), t25 = tas2.map(t => sum(D.P.filter(x => x.ta === t).map(x => x.f25)));
+  chart('exTAY', { type: 'bar', data: { labels: tas2.map(t => t.replace('General Medicine', 'Gen. Medicine')), datasets: [bar('FY2024', t24, '#9fd1ff'), bar('FY2025', t25, '#118DFF')] },
+    options: { plugins: { tooltip: { callbacks: { label: tM, footer: it => { const i = it[0].dataIndex; return `Change: ${(t25[i] - t24[i] > 0 ? '+' : '') + m(t25[i] - t24[i])} (${sg((t25[i] / t24[i] - 1) * 100)})`; } } } }, scales: { x: xA({ ticks: { font: { size: 10.5 } } }), y: yA() } }, plugins: [dataLabels(v => nf(v / 1000, 1) + 'B', { only: 1 })] });
+  const SW = { Strengths: [...C.swot.Strengths, '14 products above $1B; 22 grew double digits in Q2 2026', 'Debt cut by $10.6B since the Horizon peak'], Weaknesses: [...C.swot.Weaknesses, 'GAAP EPS volatile (impairments, amortisation)'], Opportunities: [...C.swot.Opportunities, 'Centralised, AI-enabled commercial finance (India)'], Threats: [...C.swot.Threats, 'Biosimilar price erosion in ROW tenders'] };
+  const SC = { Strengths: '#1AAB40', Weaknesses: '#D64550', Opportunities: '#118DFF', Threats: '#E66C37' };
+  $('exSwot').innerHTML = Object.entries(SW).map(([k, v]) => `<div class="sw" style="border-top:3px solid ${SC[k]}"><h4 style="color:${SC[k]}">${k}</h4><ul>${v.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+};
+
+/* =================== 2 BRANDS =================== */
+const S = { y: 'f25', ta: 'all', r: 'all', b: 'all', sel: 'Repatha', sort: 'v' };
+function tiles(el, items, cur, cb) { $(el).innerHTML = items.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join(''); $(el).querySelectorAll('button').forEach(b => b.onclick = () => { $(el).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); }); }
+const brVal = p => S.y !== 'f25' ? p[S.y] : (S.r === 'us' ? p.us : S.r === 'row' ? p.row : p.f25);
+const brPrev = p => S.y === 'f25' ? (S.r === 'all' ? p.f24 : null) : S.y === 'f24' ? p.f23 : null;
+RENDER.brands = function () {
+  tiles('slY', [['f23', 'FY2023'], ['f24', 'FY2024'], ['f25', 'FY2025']], S.y, v => { S.y = v; if (v !== 'f25') { S.r = 'all'; tiles('slR', RT(), 'all', rv); } brDraw(); });
+  const RT = () => [['all', 'All'], ['us', 'US'], ['row', 'ROW']], rv = v => { S.r = v; if (v !== 'all') { S.y = 'f25'; tiles('slY', [['f23', 'FY2023'], ['f24', 'FY2024'], ['f25', 'FY2025']], 'f25', x => { S.y = x; brDraw(); }); } brDraw(); };
+  tiles('slR', RT(), S.r, rv);
+  $('slTA').innerHTML = '<option value="all">All</option>' + Object.keys(TAC).map(t => `<option>${t}</option>`).join('');
+  $('slTA').onchange = () => { S.ta = $('slTA').value; brDraw(); }; $('slB').onchange = () => { S.b = $('slB').value; brDraw(); };
+  brDraw();
+};
+function brDraw() {
+  const rows = D.P.filter(p => (S.ta === 'all' || p.ta === S.ta) && (S.b === 'all' || p.b === S.b));
+  const yl = { f23: 'FY2023', f24: 'FY2024', f25: 'FY2025' }[S.y] + (S.r === 'us' ? ' · US' : S.r === 'row' ? ' · ROW' : '');
+  const tot = sum(rows.map(brVal)), prev = sum(rows.map(p => brPrev(p) || 0)), hasPrev = rows.some(p => brPrev(p) != null);
+  const grow = rows.filter(p => p.g != null && p.g > 15).length, decl = rows.filter(p => p.g != null && p.g < 0).length;
+  kpis('brK', [['Product sales (' + yl + ')', bn(tot), hasPrev ? `<span class="${cls(tot - prev)}">${sg((tot / prev - 1) * 100)}</span> vs prior year` : 'Selection'], ['Brands in selection', rows.length, 'of 26 reported lines'], ['Brands growing >15% (FY25)', grow, 'In current selection'], ['Brands declining (FY25)', decl, 'In current selection']]);
+  if (rows.length && !rows.some(p => p.n === S.sel)) S.sel = [...rows].sort((a, b) => brVal(b) - brVal(a))[0].n;
+  { const gr = rows.filter(p => p.g != null).sort((a, b) => (b.f25 - b.f24) - (a.f25 - a.f24)), top1 = [...rows].sort((a, b) => brVal(b) - brVal(a))[0];
+    const sel_ = (S.ta === 'all' ? 'All areas' : S.ta) + (S.b === 'all' ? '' : ' · ' + { G: 'growth brands', E: 'LOE brands', B: 'established brands' }[S.b]) + ' · ' + yl;
+    aiBox('ai_brands', rows.length ? [`<b>Selection (${sel_}):</b> ${rows.length} brands with ${bn(tot)} of sales${hasPrev ? `, ${sg((tot / prev - 1) * 100)} vs prior year` : ''}.`, `<b>Largest:</b> ${top1.n} at ${m(brVal(top1))} (${pc(brVal(top1) / Math.max(1, tot) * 100, 0)} of the selection).`, gr.length ? `<b>Biggest FY2025 gain:</b> ${gr[0].n} (${(gr[0].f25 - gr[0].f24 > 0 ? '+' : '') + m(gr[0].f25 - gr[0].f24)}); <b>biggest drag:</b> ${gr[gr.length - 1].n} (${m(gr[gr.length - 1].f25 - gr[gr.length - 1].f24)}).` : '', `<b>International exposure:</b> ${pc(sum(rows.map(p => p.row)) / Math.max(1, sum(rows.map(p => p.f25))) * 100, 0)} of FY2025 sales in the selection come from outside the US.`].filter(Boolean) : ['No brands match the current slicers.']); }
+  const sorted = [...rows].sort((a, b) => S.sort === 'g' ? (b.g ?? -999) - (a.g ?? -999) : S.sort === 'r' ? b.rowSh - a.rowSh : brVal(b) - brVal(a));
+  const mx = Math.max(...rows.map(brVal), 1);
+  $('brMxS').textContent = yl + ' · US$ million · click a header to sort, a row to drill through';
+  $('brMx').innerHTML = '<table class="mx"><thead><tr><th data-s="n">Brand</th><th data-s="n">Area</th><th data-s="v">Sales</th><th data-s="g">Growth FY25</th><th data-s="v">US</th><th data-s="v">ROW</th><th data-s="r">ROW %</th><th>Lifecycle</th></tr></thead><tbody>' +
+    sorted.map(p => { const v = brVal(p); return `<tr data-n="${p.n}" class="${p.n === S.sel ? 'sel' : ''}" data-tip="${p.n}: FY2023 ${p.f23 ? m(p.f23) : 'n/a'} · FY2024 ${m(p.f24)} · FY2025 ${m(p.f25)} | ${pc(p.f25 / A[4].ps * 100)} of Amgen product sales | Click to drill through"><td><b>${p.n}</b></td><td style="color:#8a8886">${p.ta}</td><td class="bar" style="--w:${Math.max(2, v / mx * 100)}%"><span>${nf(v)}</span></td><td class="${cls(p.g)}">${p.g == null ? 'n/m' : p.g > 150 ? '>100%' : sg(p.g, 0)}</td><td>${nf(p.us)}</td><td>${nf(p.row)}</td><td>${pc(p.rowSh, 0)}</td><td><span class="pill ${{ G: 'p-g', E: 'p-r', B: 'p-n' }[p.b]}">${{ G: 'Growth', E: 'LOE', B: 'Established' }[p.b]}</span></td></tr>`; }).join('') +
+    `<tr class="tot"><td>Total</td><td></td><td>${nf(tot)}</td><td>${hasPrev ? sg((tot / prev - 1) * 100, 0) : ''}</td><td>${nf(sum(rows.map(p => p.us)))}</td><td>${nf(sum(rows.map(p => p.row)))}</td><td>${pc(sum(rows.map(p => p.row)) / Math.max(1, sum(rows.map(p => p.f25))) * 100, 0)}</td><td></td></tr></tbody></table>`;
+  $('brMx').querySelectorAll('tbody tr[data-n]').forEach(r => r.onclick = () => { S.sel = r.dataset.n; brDraw(); });
+  $('brMx').querySelectorAll('th[data-s]').forEach(h => h.onclick = () => { S.sort = h.dataset.s; brDraw(); });
+  const top = [...rows].filter(p => p.n !== 'Other products').sort((a, b) => brVal(b) - brVal(a)).slice(0, 12);
+  $('brTopS').textContent = yl + ' · US$ million';
+  chart('brTop', { type: 'bar', data: { labels: top.map(p => p.n.split('/')[0]), datasets: [bar('Sales', top.map(brVal), top.map(p => p.n === S.sel ? '#12239E' : TAC[p.ta]), { maxBarThickness: 20 })] }, options: { indexAxis: 'y', onClick: (e, els) => { if (els.length) { S.sel = top[els[0].index].n; brDraw(); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => m(c.parsed.x), afterBody: it => { const x = top[it[0].dataIndex]; return [`Growth FY2025: ${x.g == null ? 'n/m' : sg(x.g)}`, `US ${m(x.us)} · ROW ${m(x.row)} (${pc(x.rowSh, 0)})`, `${x.ta} · ${{ G: 'Growth', E: 'LOE', B: 'Established' }[x.b]}`, 'Click to drill through']; } } } }, scales: { y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false } }, x: yA() }, layout: { padding: { right: 40 } } }, plugins: [dataLabels(v => nf(v), { h: true })] });
+  const p = D.P.find(x => x.n === S.sel), q = D.PQ[p.n];
+  $('brDrT').textContent = 'Drill-through: ' + p.n;
+  if (q) chart('brDr', { data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [bar('2025', q.q25, '#12239E'), bar('2026', [...q.q26, null], '#118DFF')] }, options: { plugins: { tooltip: { callbacks: { label: tM } } }, scales: { x: xA(), y: yA() } }, plugins: [dataLabels(v => nf(v), { only: 1 })] });
+  else chart('brDr', { data: { labels: ['FY2023', 'FY2024', 'FY2025'], datasets: [bar('Annual sales', [p.f23, p.f24, p.f25], '#118DFF')] }, options: { plugins: { tooltip: { callbacks: { label: tM } } }, scales: { x: xA(), y: yA() } }, plugins: [dataLabels(v => nf(v))] });
+  $('brDrN').innerHTML = `<b>${p.n}</b> · ${p.ta} · FY2025 ${m(p.f25)} (${p.g == null ? 'n/m' : sg(p.g)}), ${pc(p.rowSh, 0)} outside the US, ${pc(p.f25 / A[4].ps * 100)} of Amgen product sales.`;
+  const big = D.P.filter(x => x.f25 >= 250 && x.n !== 'Other products');
+  chart('brSc', { type: 'bubble', data: { datasets: Object.keys(TAC).map(t => ({ label: t, data: big.filter(x => x.ta === t && (S.ta === 'all' || x.ta === S.ta)).map(x => ({ x: Math.max(-40, Math.min(110, x.g)), y: x.f25, r: x.n === S.sel ? 11 : 6, n: x.n, g: x.g })), backgroundColor: TAC[t] + 'cc', borderColor: '#fff', borderWidth: 1 })) },
+    options: { onClick: (e, els) => { if (els.length) { const d = CH.brSc.data.datasets[els[0].datasetIndex].data[els[0].index]; S.sel = d.n; brDraw(); } }, plugins: { tooltip: { mode: 'nearest', intersect: true, callbacks: { label: c => `${c.raw.n}: ${m(c.raw.y)}, ${sg(c.raw.g)}` } } }, scales: { x: yA({ title: { display: true, text: 'Growth FY2025 %' }, ticks: { callback: v => v + '%' } }), y: yA({ title: { display: true, text: 'FY2025 sales, $M' } }) } } });
+}
+
+/* =================== 3 MARKETS =================== */
+RENDER.markets = function () {
+  const f = A[4], p = A[3];
+  kpis('mkK', [['ROW product sales FY2025', bn(f.row), `<span class="up">${sg((f.row / p.row - 1) * 100)}</span> vs FY2024`, [p.row, f.row]], ['US product sales FY2025', bn(f.us), `<span class="up">${sg((f.us / p.us - 1) * 100)}</span> vs FY2024`, [p.us, f.us]], ['ROW share of product sales', pc(f.row / f.ps * 100), '2026 YTD: ' + pc(sum(D.Q.row26) / YTD.ps * 100), [p.row / p.ps * 100, f.row / f.ps * 100, ...D.Q.row26.map((r, i) => r / D.Q.ps26[i] * 100)]], ['ROW sales 2026 YTD', bn(sum(D.Q.row26)), 'Q1–Q3 2026', D.Q.row26]]);
+  const labs = ['FY2024', 'FY2025', 'Q1 26', 'Q2 26', 'Q3 26'];
+  const usA = [p.us, f.us, ...D.Q.us26], rowA = [p.row, f.row, ...D.Q.row26];
+  chart('mkBar', { type: 'bar', data: { labels: labs, datasets: [bar('US', usA, '#118DFF'), bar('Rest of world', rowA, '#E66C37')] }, options: { plugins: { tooltip: { callbacks: { label: tM, footer: it => { const i = it[0].dataIndex; return `Total ${m(usA[i] + rowA[i])} · ROW share ${pc(rowA[i] / (usA[i] + rowA[i]) * 100)}`; } } } }, scales: { x: xA({ stacked: true }), y: yA({ stacked: true }) } } });
+  const tas = Object.keys(TAC), rv = tas.map(t => sum(D.P.filter(x => x.ta === t).map(x => x.row))), sh = tas.map((t, i) => rv[i] / sum(D.P.filter(x => x.ta === t).map(x => x.f25)) * 100);
+  chart('mkTA', { data: { labels: tas, datasets: [line('ROW share %', sh, '#12239E', { yAxisID: 'y1' }), bar('ROW sales', rv, tas.map(t => TAC[t]))] }, options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label.startsWith('ROW share') ? 'ROW share: ' + pc(c.parsed.y, 0) : 'ROW sales: ' + m(c.parsed.y) } } }, scales: { x: xA(), y: yA(), y1: yA({ position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } }) } }, plugins: [dataLabels(v => nf(v), { only: 1 })] });
+  const br = [...D.P].filter(x => x.n !== 'Other products' && x.f25 >= 300).sort((a, b) => b.row - a.row);
+  chart('mkBr', { data: { labels: br.map(x => x.n.split('/')[0]), datasets: [line('ROW share %', br.map(x => x.rowSh), '#E66C37', { yAxisID: 'y1', showLine: false, pointRadius: 4 }), bar('ROW sales', br.map(x => x.row), '#118DFF', { maxBarThickness: 22 })] }, options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label.startsWith('ROW share') ? 'ROW share: ' + pc(c.parsed.y, 0) : 'ROW sales: ' + m(c.parsed.y) } } }, scales: { x: xA({ ticks: { autoSkip: false, maxRotation: 50, minRotation: 50, font: { size: 10 } } }), y: yA(), y1: yA({ position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } }) } } });
+  $('mkIn').innerHTML = slider('mkF', 'FX impact on ROW sales', -8, 8, .5, -3, 'spct') + slider('mkG', 'ROW underlying growth', -5, 20, .5, 7, 'spct') + slider('mkU', 'US growth', -5, 20, .5, 7, 'spct');
+  bind(['mkF', 'mkG', 'mkU'], mkDraw); mkDraw();
+  const top = [...D.P].filter(x => x.n !== 'Other products').sort((a, b) => b.row - a.row);
+  aiBox('ai_markets', [`<b>ROW grew ${sg((f.row / p.row - 1) * 100)}</b> to ${bn(f.row)} in FY2025, slightly slower than the US (${sg((f.us / p.us - 1) * 100)}); ROW share held at ~${pc(f.row / f.ps * 100, 0)} and is ${pc(sum(D.Q.row26) / YTD.ps * 100)} in 2026 YTD.`, `<b>Largest ROW brands:</b> ${top.slice(0, 3).map(x => x.n.split('/')[0] + ' ' + m(x.row)).join(', ')}. Prolia alone is ${pc(top[0].row / f.row * 100, 0)} of ROW sales, so ROW erosion risk is concentrated.`, `<b>Most ROW-dependent:</b> AMGEVITA (92%), Aranesp (70%), WEZENLA (55%); <b>least:</b> TEPEZZA (8%), EVENITY (24%), a sign of international growth runway.`, `<b>Currency:</b> each 1% FX move on ROW changes product sales by ~${bn(f.row * .01, 2)}.`]);
+};
+function mkDraw() {
+  const f = A[4], row = f.row * (1 + val('mkG') / 100) * (1 + val('mkF') / 100), us = f.us * (1 + val('mkU') / 100), tot = row + us;
+  outg('mkOut', [['Next-year ROW sales', bn(row)], ['Next-year US sales', bn(us)], ['Total product sales', bn(tot) + ' (' + sg((tot / f.ps - 1) * 100) + ')'], ['FX effect', bn(f.row * (1 + val('mkG') / 100) * val('mkF') / 100)], ['ROW share', pc(row / tot * 100)], ['Each 1% FX on ROW', bn(f.row * .01, 2)]]);
+}
+
+/* =================== 4 EROSION =================== */
+const bk = k => sum(D.P.filter(p => p.b === k).map(p => p.f25));
+RENDER.erosion = function () {
+  kpis('erK', [['Growth brands FY2025', bn(bk('G')), pc(bk('G') / A[4].ps * 100, 0) + ' of product sales'], ['LOE / erosion brands FY2025', bn(bk('E')), pc(bk('E') / A[4].ps * 100, 0) + ' of product sales'], ['Prolia Jan–Sep 2026', m(sum(D.PQ.Prolia.q26)), `<span class="dn">${sg((sum(D.PQ.Prolia.q26) / sum(D.PQ.Prolia.q25.slice(0, 3)) - 1) * 100)}</span> YoY`, D.PQ.Prolia.q26], ['Repatha Jan–Sep 2026', m(sum(D.PQ.Repatha.q26)), `<span class="up">${sg((sum(D.PQ.Repatha.q26) / sum(D.PQ.Repatha.q25.slice(0, 3)) - 1) * 100)}</span> YoY`, D.PQ.Repatha.q26]]);
+  $('erIn').innerHTML = slider('eG', 'Growth brands: sales growth', 0, 45, 1, 25, 'pct') + slider('eE', 'LOE / erosion brands', -50, 10, 1, -15, 'spct') + slider('eB', 'Established and other', -20, 10, 1, -3, 'spct') + slider('eF', 'FX on ROW sales', -6, 6, .5, 0, 'spct') + slider('eO', 'Other revenues', 1, 3, .1, 2.0, 'b') + '<div class="note">Growth: Repatha, EVENITY, TEZSPIRE, TEPEZZA, KRYSTEXXA, UPLIZNA, TAVNEOS, BLINCYTO, IMDELLTRA, Nplate, Vectibix, LUMAKRAS, PAVBLU, WEZLANA. LOE: Prolia, XGEVA, Enbrel, Otezla, KYPROLIS, MVASI, AMJEVITA.</div>';
+  bind(['eG', 'eE', 'eB', 'eF', 'eO'], erDraw); erDraw();
+  chart('erQ', { data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [line('Prolia 2025', D.PQ.Prolia.q25, '#9fd1ff', { borderDash: [4, 3] }), line('Prolia 2026', [...D.PQ.Prolia.q26, null], '#118DFF'), line('XGEVA 2025', D.PQ.XGEVA.q25, '#f4b393', { borderDash: [4, 3] }), line('XGEVA 2026', [...D.PQ.XGEVA.q26, null], '#E66C37')] }, options: { spanGaps: false, plugins: { tooltip: { callbacks: { label: tM, footer: it => { const i = it[0].dataIndex, pr = D.PQ.Prolia; return pr.q26[i] ? `Prolia YoY ${sg((pr.q26[i] / pr.q25[i] - 1) * 100, 0)}` + (D.PQ.XGEVA.q26[i] ? ` · XGEVA YoY ${sg((D.PQ.XGEVA.q26[i] / D.PQ.XGEVA.q25[i] - 1) * 100, 0)}` : '') : ''; } } } }, scales: { x: xA(), y: yA({ beginAtZero: true }) } } });
+  const gb = ['Repatha', 'EVENITY', 'TEZSPIRE', 'UPLIZNA', 'BLINCYTO', 'TEPEZZA'];
+  chart('erG', { type: 'bar', data: { labels: ['Q1 2026', 'Q2 2026', 'Q3 2026'], datasets: gb.map((n, i) => bar(n, D.PQ[n].q26, PB[i])) }, options: { plugins: { tooltip: { callbacks: { label: c => { const q25 = D.PQ[c.dataset.label].q25[c.dataIndex]; return c.dataset.label + ': ' + m(c.parsed.y) + (q25 ? ` (${sg((c.parsed.y / q25 - 1) * 100, 0)} YoY)` : ''); }, footer: it => 'Total: ' + m(sum(it.map(x => x.parsed.y))) } } }, scales: { x: xA({ stacked: true }), y: yA({ stacked: true }) } } });
+};
+function erDraw() {
+  const row = sum(D.P.map(p => p.row)), g = bk('G') * val('eG') / 100, e = bk('E') * val('eE') / 100, b = bk('B') * val('eB') / 100, fx = row * val('eF') / 100;
+  const ps0 = A[4].ps, ps1 = ps0 + g + e + b + fx, tot = ps1 + val('eO') * 1000, inG = tot / 1000 >= G.lo && tot / 1000 <= G.hi;
+  waterfall('erW', [['FY2025 product sales', ps0, 'total'], ['Growth brands', g], ['LOE brands', e], ['Established', b], ['FX', fx], ['Next year', ps1, 'total']], { zero: false, min: Math.floor(Math.min(ps0, ps1) * .85 / 1000) * 1000 });
+  aiBox('ai_erosion', [`<b>With these settings</b>, next-year product sales are ${bn(ps1)} (${sg((ps1 / ps0 - 1) * 100)}) and total revenues ${bn(tot)}, ${inG ? 'within' : (tot / 1000 < G.lo ? 'below' : 'above')} the current 2026 guidance range.`, e < 0 ? `<b>Growth brands offset ${pc(g / -e * 100, 0)} of LOE erosion</b> (${m(g)} gained vs ${m(-e)} lost).` : '<b>No erosion assumed</b> on LOE brands.', `<b>Breakeven:</b> with LOE brands at ${sg(val('eE'), 0)}, growth brands need ~${sg(-(e + b + fx) / bk('G') * 100, 0)} just to keep sales flat.`, `<b>Evidence so far:</b> Jan–Sep 2026 product sales grew ${sg((YTD.ps / YTD.ps25 - 1) * 100)} with Prolia down ${sg((sum(D.PQ.Prolia.q26) / sum(D.PQ.Prolia.q25.slice(0, 3)) - 1) * 100, 0)}.`]);
+  outg('erOut', [['Next-year product sales', bn(ps1) + ' (' + sg((ps1 / ps0 - 1) * 100) + ')'], ['Total revenues', bn(tot)], ['Erosion offset by growth', e < 0 ? pc(g / -e * 100, 0) : 'No erosion'], ['vs 2026 guidance', inG ? 'Within $' + G.lo + '–' + G.hi + 'B' : (tot / 1000 < G.lo ? 'Below' : 'Above') + ' range']]);
+}
+
+/* =================== 5 MARGIN =================== */
+RENDER.margin = function () {
+  const f = A[4];
+  kpis('mgK', [['Non-GAAP op. margin FY25', pc(f.nmar), 'FY2024 ' + pc(A[3].nmar), [49.8, 46.9, 46.1, ...D.Q.nmar26]], ['Non-GAAP R&D FY25', bn(f.nrd), `<span class="dn">${sg((f.nrd / A[3].nrd - 1) * 100)}</span> vs FY2024`, [A[3].nrd, f.nrd]], ['Non-GAAP SG&A FY25', bn(f.nsga), sg((f.nsga / A[3].nsga - 1) * 100) + ' vs FY2024', [A[3].nsga, f.nsga]], ['Free cash flow FY25', b$(f.fcf), 'FY2024 ' + b$(A[3].fcf), A.map(a => a.fcf)], ['Debt (Sep 2026)', b$(D.Q3.debt), 'Peak $64.6B (FY2023)', [...A.map(a => a.debt), D.Q3.debt]], ['Dividend per share', usd(D.Q3.divQ) + '/qtr', '+6% · FY2025 $9.52', A.map(a => a.dps)]]);
+  waterfall('mgW', [['Product sales', f.ps, 'total'], ['Other revenues', f.other], ['Cost of sales', -f.ncos], ['R&D', -f.nrd], ['SG&A', -f.nsga], ['Operating income', f.ps + f.other - f.ncos - f.nrd - f.nsga, 'total']]);
+  const r = (x, p) => x / p * 100, labs = ['FY2024', 'FY2025', 'Q1 26', 'Q2 26', 'Q3 26'];
+  chart('mgL', { data: { labels: labs, datasets: [line('Cost of sales', [r(A[3].ncos, A[3].ps), r(f.ncos, f.ps), ...D.Q.ncos26.map((v, i) => r(v, D.Q.ps26[i]))], '#D9B300'), line('R&D', [r(A[3].nrd, A[3].ps), r(f.nrd, f.ps), ...D.Q.nrd26.map((v, i) => r(v, D.Q.ps26[i]))], '#118DFF'), line('SG&A', [r(A[3].nsga, A[3].ps), r(f.nsga, f.ps), ...D.Q.nsga26.map((v, i) => r(v, D.Q.ps26[i]))], '#E66C37')] }, options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pc(c.parsed.y) } } }, scales: { x: xA(), y: yA({ min: 14, max: 24, ticks: { callback: v => v + '%' } }) } } });
+  $('mgIn').innerHTML = slider('gS', 'Product sales growth', -5, 15, .5, 7, 'spct') + slider('gC', 'Cost of sales % of sales', 15, 24, .1, 19.2, 'pct') + slider('gR', 'R&D growth', -5, 25, 1, 10, 'spct') + slider('gG', 'SG&A growth', -10, 15, 1, 1, 'spct');
+  bind(['gS', 'gC', 'gR', 'gG'], mgDraw); mgDraw();
+  aiBox('ai_margin', [`<b>Non-GAAP operating margin</b> eased from ${pc(A[2].nmar)} (FY2023) to ${pc(f.nmar)} (FY2025) as cost of sales rose with mix and R&amp;D stepped up; 2026 quarters ran ${D.Q.nmar26.map(v => pc(v)).join(', ')}.`, `<b>Investment shift:</b> non-GAAP R&amp;D +${nf((f.nrd / A[3].nrd - 1) * 100, 0)}% vs SG&amp;A +${nf((f.nsga / A[3].nsga - 1) * 100, 0)}% in FY2025: commercial spend is funding R&amp;D through productivity.`, `<b>Cash:</b> free cash flow ${b$(f.fcf)} in FY2025; dividends took ${pc(f.div / f.fcf * 100, 0)} of it, the rest went to debt reduction (${b$(A[2].debt)} → ${b$(D.Q3.debt)}).`, `<b>Sensitivity:</b> each 1 pt of cost of sales = ~${bn(f.ps * .01)} of operating income.`]);
+  chart('mgCF', { data: { labels: D.YRS.map(y => y.replace('FY20', 'FY')), datasets: [bar('Free cash flow', A.map(a => a.fcf), '#1AAB40'), bar('Dividends', A.map(a => a.div), '#12239E'), bar('Buybacks', A.map(a => a.buy), '#D9B300')] }, options: { plugins: { tooltip: { callbacks: { label: tB, footer: it => { const a = A[it[0].dataIndex]; return [`Shareholder returns ÷ FCF: ${pc((a.div + a.buy) / a.fcf * 100, 0)}`, `Operating cash flow ${b$(a.ocf)} · capex ${b$(a.capex)}`]; } } } }, scales: { x: xA(), y: yA() } } });
+  chart('mgD', { data: { labels: [...D.YRS.map(y => y.replace('FY20', 'FY')), 'Sep 26'], datasets: [line('Net debt', [...A.map(a => a.debt - a.cash), D.Q3.debt - D.Q3.cash], '#252423'), bar('Debt', [...A.map(a => a.debt), D.Q3.debt], '#E66C37'), bar('Cash', [...A.map(a => a.cash), D.Q3.cash], '#1AAB40')] }, options: { plugins: { tooltip: { callbacks: { label: tB, footer: it => ['FY2021: pre-Horizon', 'FY2022', 'FY2023: Horizon acquisition (Oct 2023)', 'FY2024: deleveraging', 'FY2025: ~3.2× debt/EBITDA', 'Sep 2026'][it[0].dataIndex] } } }, scales: { x: xA(), y: yA() } } });
+};
+function mgDraw() {
+  const f = A[4], ps = f.ps * (1 + val('gS') / 100), cos = ps * val('gC') / 100, rd = f.nrd * (1 + val('gR') / 100), sga = f.nsga * (1 + val('gG') / 100), oi = ps + f.other - cos - rd - sga, mar = oi / ps * 100;
+  outg('mgOut', [['Operating income', bn(oi)], ['Margin (% PS)', pc(mar)], ['vs FY2025', pts(mar - f.nmar)], ['1 pt cost of sales', bn(ps * .01)]]);
+}
+
+/* =================== 6 FORECAST =================== */
+RENDER.forecast = function () {
+  const lo = G.lo * 1000 - YTD.rev, hi = G.hi * 1000 - YTD.rev;
+  kpis('fcK', [['Revenue guidance (Nov)', '$' + G.lo + '–' + G.hi + 'B', 'Midpoint +$' + (GMID - 37.7).toFixed(1) + 'B since Feb', D.GUIDE.map(g => (g.lo + g.hi) / 2)], ['Non-GAAP EPS guidance', '$' + G.elo.toFixed(2) + '–' + G.ehi.toFixed(2), 'Feb: $21.60–23.00', D.GUIDE.map(g => (g.elo + g.ehi) / 2)], ['Implied Q4 revenue', bn(lo) + '–' + bn(hi).replace('$', ''), sg((lo / D.Q.rev25[3] - 1) * 100) + ' to ' + sg((hi / D.Q.rev25[3] - 1) * 100) + ' vs Q4 2025'], ['Implied Q4 non-GAAP EPS', usd(G.elo - YTD.neps) + '–' + usd(G.ehi - YTD.neps).replace('$', ''), 'Q4 2025: ' + usd(D.Q.neps25[3])]]);
+  const gl = D.GUIDE.map(g => g.d);
+  chart('fcR', { data: { labels: gl, datasets: [line('Midpoint', D.GUIDE.map(g => (g.lo + g.hi) / 2), '#E66C37'), { type: 'bar', label: 'Range', data: D.GUIDE.map(g => [g.lo, g.hi]), backgroundColor: '#9fd1ff', borderColor: '#118DFF', borderWidth: 1, maxBarThickness: 46 }] }, options: { plugins: { tooltip: { callbacks: { label: c => Array.isArray(c.raw) ? `Range $${c.raw[0]}–${c.raw[1]}B` : 'Midpoint ' + b$(c.parsed.y, 2) } } }, scales: { x: xA(), y: yA({ min: 36, max: 40.5 }) } } });
+  chart('fcE', { data: { labels: gl, datasets: [line('Midpoint', D.GUIDE.map(g => (g.elo + g.ehi) / 2), '#12239E'), line('FY2025 actual', gl.map(() => A[4].neps), '#8a8886', { borderDash: [4, 4], pointRadius: 0 }), { type: 'bar', label: 'Range', data: D.GUIDE.map(g => [g.elo, g.ehi]), backgroundColor: '#f4b393', borderColor: '#E66C37', borderWidth: 1, maxBarThickness: 46 }] }, options: { plugins: { tooltip: { callbacks: { label: c => Array.isArray(c.raw) ? `Range $${c.raw[0].toFixed(2)}–${c.raw[1].toFixed(2)}` : c.dataset.label + ' ' + usd(c.parsed.y) } } }, scales: { x: xA(), y: yA({ min: 21, max: 24.5 }) } } });
+  $('fcInS').textContent = 'Q4 2025: revenues ' + bn(D.Q.rev25[3]) + ' · non-GAAP EPS ' + usd(D.Q.neps25[3]);
+  $('fcIn').innerHTML = slider('qR', 'Q4 revenue growth vs Q4 2025', -5, 15, .5, 4, 'spct') + slider('qE', 'Q4 non-GAAP EPS growth', -10, 20, .5, 2, 'spct');
+  bind(['qR', 'qE'], fcDraw); fcDraw();
+  chart('fcEq', { type: 'bar', data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [bar('2025', D.Q.neps25, '#12239E'), bar('2026', D.Q.neps26, '#118DFF')] }, options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + usd(c.parsed.y), footer: it => { const i = it[0].dataIndex; return D.Q.neps26[i] ? `YoY: ${sg((D.Q.neps26[i] / D.Q.neps25[i] - 1) * 100)} · GAAP EPS ${usd(D.Q.eps26[i])}` : 'Q4 2026 not yet reported'; } } } }, scales: { x: xA(), y: yA() } }, plugins: [dataLabels(v => '$' + v.toFixed(2), { only: 1 })] });
+  aiBox('ai_forecast', [`<b>Guidance raised three times:</b> revenue midpoint up $${(GMID - 37.7).toFixed(1)}B to $${GMID.toFixed(1)}B; EPS midpoint up $${((G.elo + G.ehi) / 2 - 22.3).toFixed(2)}.`, `<b>Q4 needs</b> ${bn(lo)}–${bn(hi)} (${sg((lo / D.Q.rev25[3] - 1) * 100)} to ${sg((hi / D.Q.rev25[3] - 1) * 100)} YoY) vs 2026 quarterly growth of ${D.Q.rev26.slice(0, 3).map((v, i) => sg((v / D.Q.rev25[i] - 1) * 100, 0)).join(', ')}.`, `<b>ML view:</b> the model ensemble forecasts Q4 2026 at ${m(MLR.q4_2026['Ensemble (ML + stats)'])}, at or above the top of the implied range (see page 8).`]);
+  $('fcN').innerHTML = li([`<b>Raised three times:</b> revenue guidance moved from $37.0–38.4B to $${G.lo}–${G.hi}B as growth brands outperformed.`, `<b>Q4 needs</b> ${bn(lo)}–${bn(hi)} of revenue, i.e. ${sg((lo / D.Q.rev25[3] - 1) * 100)} to ${sg((hi / D.Q.rev25[3] - 1) * 100)} vs Q4 2025: well within recent run-rates.`, `<b>Risks:</b> pace of Prolia/XGEVA erosion, year-end wholesaler inventory, net price and currency.`, `<b>Upside:</b> Repatha, EVENITY, TEZSPIRE and launches (UPLIZNA, IMDELLTRA, PAVBLU).`, `<b>Finance process:</b> a monthly rolling forecast with ML baselines and bias tracking narrows the range earlier in the year.`]);
+};
+function fcDraw() {
+  const q4 = D.Q.rev25[3] * (1 + val('qR') / 100), e4 = D.Q.neps25[3] * (1 + val('qE') / 100), fy = (YTD.rev + q4) / 1000, fe = YTD.neps + e4;
+  outg('fcOut', [['Q4 revenues', bn(q4)], ['FY2026 revenues', b$(fy, 2)], ['Q4 non-GAAP EPS', usd(e4)], ['FY2026 non-GAAP EPS', usd(fe)]]);
+  const v = $('fcV'), okR = fy >= G.lo && fy <= G.hi, okE = fe >= G.elo && fe <= G.ehi;
+  if (okR && okE) { v.style.background = '#dff6dd'; v.style.color = '#107C10'; v.textContent = 'Within guidance on revenue and EPS'; } else if (fy > G.hi || fe > G.ehi) { v.style.background = '#fff4ce'; v.style.color = '#8a6d00'; v.textContent = 'Above the guidance range: possible beat'; } else { v.style.background = '#fde7e9'; v.style.color = '#C50F1F'; v.textContent = 'Below the guidance range: risk of a miss'; }
+  chart('fcQ', { type: 'bar', data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [bar('2025', D.Q.rev25, '#12239E'), bar('2026 (Q4 = scenario)', [...D.Q.rev26.slice(0, 3), q4], ['#118DFF', '#118DFF', '#118DFF', '#9fd1ff'])] }, options: { plugins: { tooltip: { callbacks: { label: tM, footer: it => { const i = it[0].dataIndex, v = i < 3 ? D.Q.rev26[i] : q4; return `YoY: ${sg((v / D.Q.rev25[i] - 1) * 100)}${i === 3 ? ' (scenario)' : ''}`; } } } }, scales: { x: xA(), y: yA() } }, plugins: [dataLabels(v => nf(v / 1000, 2) + 'B', { only: 1 })] });
+}
+
+/* =================== 7 PRODUCTIVITY =================== */
+RENDER.prod = function () {
+  const f = A[4], p = A[3], spd = a => a.ps / a.sga;
+  const gsh = y => sum(D.P.filter(x => x.b === 'G').map(x => x[y])) / sum(D.P.map(x => x[y])) * 100, esh = y => sum(D.P.filter(x => x.b === 'E').map(x => x[y])) / sum(D.P.map(x => x[y])) * 100;
+  kpis('pdK', [
+    ['Sales per $1 of SG&A', nf(spd(f), 2) + '×', `<span class="up">${sg(spd(f) - spd(p), 2, '×')}</span> vs FY2024`, A.map(spd), 'Product sales ÷ GAAP SG&A. Higher = more productive commercial spend.'],
+    ['SG&A % of product sales', pc(f.nsga / f.ps * 100), 'Non-GAAP · FY2024 ' + pc(p.nsga / p.ps * 100), [p.nsga / p.ps * 100, f.nsga / f.ps * 100, ...D.Q.nsga26.map((v, i) => v / D.Q.ps26[i] * 100)], 'Non-GAAP SG&A as % of product sales. 2026 quarters: ' + D.Q.nsga26.map((v, i) => pc(v / D.Q.ps26[i] * 100)).join(', ')],
+    ['Growth-brand share', pc(gsh('f25'), 0), 'FY2023 ' + pc(gsh('f23'), 0) + ' → FY2025', [gsh('f23'), gsh('f24'), gsh('f25')], 'Share of product sales from growth brands (analyst grouping).'],
+    ['LOE exposure', pc(esh('f25'), 0), 'of FY2025 product sales', [esh('f23'), esh('f24'), esh('f25')], 'Share of product sales from brands facing loss of exclusivity or price pressure: Prolia, XGEVA, Enbrel, Otezla, KYPROLIS, MVASI, AMJEVITA.'],
+    ['Product sales growth FY25', sg((f.ps / p.ps - 1) * 100), '+13% volume, −3% net price', A.map(a => a.ps), 'Reported drivers: volume +13%, net selling price −3%.'],
+    ['Product sales growth 2026 YTD', sg((YTD.ps / YTD.ps25 - 1) * 100), 'Jan–Sep 2026 vs 2025', [...D.Q.ps25.slice(0, 3), ...D.Q.ps26], 'Q1 ' + sg((D.Q.ps26[0] / D.Q.ps25[0] - 1) * 100) + ', Q2 ' + sg((D.Q.ps26[1] / D.Q.ps25[1] - 1) * 100) + ', Q3 ' + sg((D.Q.ps26[2] / D.Q.ps25[2] - 1) * 100)]
+  ]);
+  const ch = D.P.filter(x => x.n !== 'Other products').map(x => ({ n: x.n.split('/')[0], d: x.f25 - x.f24, x })).sort((a, b) => b.d - a.d);
+  const sel = [...ch.filter(c => c.d > 0).slice(0, 8), ...ch.filter(c => c.d < 0)];
+  chart('pdBr', { type: 'bar', data: { labels: sel.map(c => c.n), datasets: [bar('Change vs FY2024', sel.map(c => c.d), sel.map(c => c.d >= 0 ? '#1AAB40' : '#D64550'), { maxBarThickness: 18 })] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => 'Change: ' + (c.parsed.x > 0 ? '+' : '') + m(c.parsed.x), afterBody: it => { const x = sel[it[0].dataIndex].x; return [`FY2024 ${m(x.f24)} → FY2025 ${m(x.f25)}`, `Growth ${x.g == null ? 'n/m' : sg(x.g)} · ROW ${pc(x.rowSh, 0)}`, `Therapeutic area: ${x.ta}`]; } } } },
+      scales: { y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, font: { size: 10.5 } } }, x: yA() }, layout: { padding: { right: 36 } } }, plugins: [dataLabels(v => (v > 0 ? '+' : '') + nf(v), { h: true })] });
+  const tas = Object.keys(TAC), td = tas.map(t => sum(D.P.filter(x => x.ta === t).map(x => x.f25 - x.f24)));
+  waterfall('pdTA', [['FY2024', p.ps, 'total'], ...tas.map((t, i) => [t, td[i]]), ['FY2025', f.ps, 'total']], { zero: false, min: 30000 });
+  const yrs = ['f23', 'f24', 'f25'], bk2 = (k, y) => sum(D.P.filter(x => x.b === k).map(x => x[y])) / sum(D.P.map(x => x[y])) * 100;
+  chart('pdMix', { type: 'bar', data: { labels: ['FY2023', 'FY2024', 'FY2025'], datasets: [bar('Growth brands', yrs.map(y => bk2('G', y)), '#1AAB40'), bar('LOE / price pressure', yrs.map(y => bk2('E', y)), '#D64550'), bar('Established', yrs.map(y => bk2('B', y)), '#8a8886')] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pc(c.parsed.y, 0), footer: it => 'Product sales: ' + bn(sum(D.P.map(x => x[yrs[it[0].dataIndex]]))) } } }, scales: { x: xA({ stacked: true }), y: yA({ stacked: true, max: 100, ticks: { callback: v => v + '%' } }) } }, plugins: [dataLabels(v => nf(v, 0) + '%', { color: '#fff' })] });
+  chart('pdPr', { data: { labels: D.YRS.map(y => y.replace('FY20', 'FY')), datasets: [line('SG&A % of product sales', A.map(a => a.sga / a.ps * 100), '#E66C37', { yAxisID: 'y1' }), bar('Sales per $1 SG&A', A.map(spd), '#118DFF')] },
+    options: { plugins: { tooltip: { callbacks: { label: c => c.dataset.label.startsWith('SG') ? 'SG&A % PS: ' + pc(c.parsed.y) : 'Sales per $1 SG&A: ' + nf(c.parsed.y, 2) + '×', footer: it => { const a = A[it[0].dataIndex]; return `Product sales ${bn(a.ps)} · SG&A ${bn(a.sga)} (GAAP)`; } } } }, scales: { x: xA(), y: yA({ min: 3, max: 5.5 }), y1: yA({ position: 'right', min: 15, max: 30, grid: { display: false }, ticks: { callback: v => v + '%' } }) } },
+    plugins: [dataLabels(v => nf(v, 2) + '×', { only: 1 })] });
+  $('plIn').innerHTML = slider('pH', 'Manual hours per analyst per month', 10, 80, 5, 40, 'n') + slider('pA', 'Share automated in year 1', 0, 80, 5, 40, 'pct') + slider('pN', 'Analysts on the process (India + markets)', 5, 60, 1, 25, 'n') + slider('pF', 'Monthly revenue forecast error today', 2, 15, .5, 6, 'pct') + slider('pI', 'Improvement in forecast error', 0, 50, 5, 25, 'pct');
+  bind(['pH', 'pA', 'pN', 'pF', 'pI'], plDraw); plDraw();
+  $('plTech').innerHTML = '<table class="mx"><thead><tr><th>Phase</th><th style="text-align:left">What</th><th style="text-align:left">Outcome</th></tr></thead><tbody>' + C.tech.map(t => `<tr><td><b>${t[0]}</b></td><td style="text-align:left;white-space:normal;color:#605e5c">${t[1]}</td><td style="text-align:left;white-space:normal">${t[2]}</td></tr>`).join('') + '</tbody></table>';
+  $('plAmg').innerHTML = li(C.amg());
+  aiBox('ai_prod', [`<b>FY2025 growth of ${bm(f.ps - p.ps)}</b> came from ${ch.filter(c => c.d > 0).length} brands; the top 5 (${ch.slice(0, 5).map(c => c.n).join(', ')}) added ${bm(sum(ch.slice(0, 5).map(c => c.d)))}, while Enbrel alone took away ${bm(-ch[ch.length - 1].d)}.`, `<b>Oncology (${sg(td[3], 0, 'M')}) and General Medicine (${sg(td[0], 0, 'M')})</b> were the largest area contributors.`, `<b>Commercial productivity improved:</b> sales per $1 of SG&amp;A rose to ${nf(spd(f), 2)}× (FY2024 ${nf(spd(p), 2)}×) as SG&amp;A fell to ${pc(f.sga / f.ps * 100)} of sales.`, `<b>Mix is shifting:</b> growth brands are ${pc(gsh('f25'), 0)} of sales and LOE brands ${pc(esh('f25'), 0)}: the forecast increasingly depends on erosion curves and launch trajectories.`]);
+};
+function plDraw() {
+  const hrs = val('pH') * 12 * val('pN') * val('pA') / 100, fte = hrs / 1800, e0 = val('pF'), e1 = e0 * (1 - val('pI') / 100), rowM = A[4].row / 12;
+  outg('plOut', [['Manual hours removed / year', nf(hrs)], ['Capacity released', nf(fte, 1) + ' FTE'], ['Forecast error after', pc(e1)], ['Error on a ROW month (~' + bn(rowM) + ')', m(rowM * e0 / 100) + ' → ' + m(rowM * e1 / 100)]]);
+  chart('plV', { type: 'bar', data: { labels: ['Forecast error (US$M, ROW month)', 'Manual hours (000s / year)'], datasets: [bar('Today', [rowM * e0 / 100, val('pH') * 12 * val('pN') / 1000], '#8a8886'), bar('After', [rowM * e1 / 100, val('pH') * 12 * val('pN') * (1 - val('pA') / 100) / 1000], '#118DFF')] }, options: { indexAxis: 'y', plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + nf(c.parsed.x, 1) } } }, scales: { y: { grid: { display: false }, border: { display: false } }, x: yA() } } });
+}
+
+const MLR = {"labels": ["2019Q1", "2019Q2", "2019Q3", "2019Q4", "2020Q1", "2020Q2", "2020Q3", "2020Q4", "2021Q1", "2021Q2", "2021Q3", "2021Q4", "2022Q1", "2022Q2", "2022Q3", "2022Q4", "2023Q1", "2023Q2", "2023Q3", "2023Q4", "2024Q1", "2024Q2", "2024Q3", "2024Q4", "2025Q1", "2025Q2", "2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3"], "actual": [5557, 5871, 5690, 6244, 6206, 6206, 6423, 6589, 5901, 6526, 6707, 6845, 6238, 6595, 6651, 6839, 6105, 6986, 6903, 8196, 7447, 8392, 8503, 9082, 8149, 9179, 9557, 9886, 8618, 10054, 10365], "test_labels": ["2025Q1", "2025Q2", "2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3"], "test_actual": [8149.0, 9179.0, 9557.0, 9886.0, 8618.0, 10054.0, 10365.0], "pred": {"Manual": [8829.674636395885, 9697.460111065962, 9595.489010278621, 10039.101788677854, 8965.02151148875, 10016.584422434507, 10433.507719187695], "SARIMAX": [7903.414110475616, 8971.5851862235, 9102.891609082548, 9961.548185078516, 8790.544131018256, 9680.749745876188, 10266.060829168679], "Prophet": [8595.354272098804, 8622.870947835976, 9233.996537195459, 9957.256399683707, 8854.715239283496, 10046.158725893963, 10354.209384149226], "XGBoost": [7475.808426499367, 8906.450938224792, 9286.18428325653, 9964.416697978973, 8793.197429537773, 9697.589041948318, 10328.922458052635], "LightGBM": [7389.045070043486, 9057.313893009356, 9712.584011311934, 10140.133210152633, 8589.251181148358, 9646.422941576478, 10215.976645357252], "Ensemble (ML + stats)": [7840.905469779318, 8889.555241323405, 9333.914110211617, 10005.838623223457, 8756.926995246971, 9767.730113823738, 10291.292329181948]}, "metrics": {"Manual": {"mape": 3.00177116587457, "bias": 2.895443684089089, "rmse": 355.2780744866481, "maxabs": 8.352860920307824}, "SARIMAX": {"mape": 2.494039335373073, "bias": -1.7036592653962994, "rmse": 265.688185111485, "maxabs": 4.751578852332869}, "Prophet": {"mape": 2.6522161011923093, "bias": -0.09651716635000866, "rmse": 310.3298700784621, "maxabs": 6.0587106674368005}, "XGBoost": {"mape": 2.9690230919391625, "bias": -2.161556227955431, "rmse": 330.796596120191, "maxabs": 8.261032930428682}, "LightGBM": {"mape": 2.9536096141011776, "bias": -1.7540107425920688, "rmse": 352.59904194134015, "maxabs": 9.325744630709464}, "Ensemble (ML + stats)": {"mape": 2.2358677019627207, "bias": -1.4289358505734526, "rmse": 223.4512079029997, "maxabs": 3.7807648818343593}}, "importance": {"XGBoost": {"ratio_lag1": 0.05718009173870087, "ratio_lag2": 0.03223565220832825, "q": 0.04404985159635544, "hz_yoy": 0.8203379511833191, "q1": 0.0, "q2": 0.004815980792045593, "q3": 0.04138050600886345, "q4": 0.0}, "LightGBM": {"ratio_lag1": 0.20865233229869773, "ratio_lag2": 0.10260019637553341, "q": 0.0670368154605967, "hz_yoy": 0.8398719404503936, "q1": 0.05694711628893856, "q2": 0.0, "q3": 0.03316479731074651, "q4": 0.0}}, "q4_2026": {"Manual": 10698.495231740208, "SARIMAX": 10673.324912650443, "Prophet": 10720.163473153356, "XGBoost": 10734.533971309662, "LightGBM": 10767.201842140712, "Ensemble (ML + stats)": 10723.806049813544}, "ens_resid_sd": 0.02185012500102564, "ytd_2026": 29037.0};
+
+/* =================== 8 ML =================== */
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const normal = r => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pctl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
+function hist(id, vals, bins, opts) {
+  const lo = Math.min(...vals), hi = Math.max(...vals), w = (hi - lo) / bins || 1, cnt = Array(bins).fill(0);
+  vals.forEach(v => cnt[Math.min(bins - 1, Math.floor((v - lo) / w))]++);
+  const mids = cnt.map((_, i) => lo + w * (i + .5));
+  chart(id, { type: 'bar', data: { labels: mids.map(x => '$' + x.toFixed(1)), datasets: [{ data: cnt.map(c => c / vals.length * 100), backgroundColor: mids.map(x => opts.color(x)), barPercentage: 1, categoryPercentage: 1 }] },
+    options: { animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => `$${(mids[it[0].dataIndex] - w / 2).toFixed(2)}B – $${(mids[it[0].dataIndex] + w / 2).toFixed(2)}B`, label: c => pc(c.parsed.y, 1) + ' of simulations', footer: it => 'Cumulative: ' + pc(cnt.slice(0, it[0].dataIndex + 1).reduce((a, b) => a + b, 0) / vals.length * 100, 0) } } }, scales: { x: xA({ ticks: { maxTicksLimit: 10, maxRotation: 0 } }), y: yA({ ticks: { callback: v => v + '%' } }) } } });
+}
+RENDER.ml = function () {
+  const Mx = MLR.metrics, man = Mx['Manual'], ens = Mx['Ensemble (ML + stats)'], best = Object.entries(Mx).sort((a, b) => a[1].mape - b[1].mape)[0];
+  const lo = G.lo * 1000 - MLR.ytd_2026, hi = G.hi * 1000 - MLR.ytd_2026, q4e = MLR.q4_2026['Ensemble (ML + stats)'];
+  kpis('mlK', [['Manual forecast MAPE', pc(man.mape, 2), 'Bias ' + sg(man.bias, 2) + ' (over-forecast)', null, 'Manual = same quarter last year × trailing-12-month growth, the common spreadsheet approach.'],
+    ['Best model MAPE', pc(best[1].mape, 2), best[0], null, 'Mean absolute % error over 7 test quarters (Q1 2025 – Q3 2026).'],
+    ['Error reduction vs manual', pc((1 - ens.mape / man.mape) * 100, 0), 'Ensemble vs manual MAPE', null, 'Relative reduction in average forecast error.'],
+    ['Worst-quarter error', pc(ens.maxabs, 1), 'Ensemble · manual ' + pc(man.maxabs, 1), null, 'Largest single-quarter miss in the backtest.'],
+    ['Q4 2026 ML forecast', m(q4e), 'Implied by guidance: ' + bn(lo) + '–' + bn(hi).replace('$', ''), null, 'Ensemble forecast fitted on all 31 quarters.'],
+    ['Avg error in US$', m(ens.rmse), 'RMSE ensemble · manual ' + m(man.rmse), null, 'Root mean squared error per quarter.']]);
+  const cols = { 'Manual': '#8a8886', 'SARIMAX': '#12239E', 'Prophet': '#744EC2', 'XGBoost': '#E66C37', 'LightGBM': '#1AAB40', 'Ensemble (ML + stats)': '#E044A7' };
+  const L = MLR.labels.map(l => l.replace('Q', ' Q')), off = MLR.labels.length - MLR.test_labels.length;
+  const pad = a => [...Array(off).fill(null), ...a];
+  chart('mlBT', { data: { labels: L, datasets: [line('Actual', MLR.actual, '#252423', { borderWidth: 2.5, pointRadius: 2 }), ...Object.keys(MLR.pred).map(k => line(k, pad(MLR.pred[k]), cols[k], { borderDash: k === 'Manual' ? [5, 4] : [], borderWidth: k.startsWith('Ens') ? 3 : 1.6, pointRadius: 3, hidden: ['SARIMAX', 'Prophet'].includes(k) }))] },
+    options: { plugins: { legend: { labels: { font: { size: 10.5 } } }, tooltip: { callbacks: { label: c => c.parsed.y == null ? null : c.dataset.label + ': ' + m(c.parsed.y) + (c.dataset.label !== 'Actual' ? ` (${sg((c.parsed.y / MLR.actual[c.dataIndex] - 1) * 100)})` : '') } } }, scales: { x: xA({ ticks: { maxTicksLimit: 16, maxRotation: 0, font: { size: 10 } } }), y: yA({ min: 5000 }) } },
+    plugins: [{ id: 'shade', beforeDraw(c) { const x = c.scales.x, a = c.chartArea, ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(17,141,255,.06)'; const x0 = x.getPixelForValue(off) - 8; ctx.fillRect(x0, a.top, a.right - x0, a.bottom - a.top); ctx.fillStyle = '#605e5c'; ctx.font = '11px Segoe UI'; ctx.fillText('Backtest window', x0 + 6, a.top + 12); ctx.restore(); } }] });
+  const ks = Object.keys(Mx).sort((a, b) => Mx[b].mape - Mx[a].mape);
+  chart('mlAcc', { data: { labels: ks.map(k => k.replace(' (ML + stats)', '')), datasets: [line('Bias %', ks.map(k => Mx[k].bias), '#252423', { showLine: false, pointRadius: 5, pointStyle: 'rectRot' }), bar('MAPE %', ks.map(k => Mx[k].mape), ks.map(k => cols[k]))] },
+    options: { indexAxis: 'y', plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pc(c.parsed.x, 2), footer: it => { const k = ks[it[0].dataIndex]; return `Max error ${pc(Mx[k].maxabs, 1)} · RMSE ${m(Mx[k].rmse)}`; } } } }, scales: { y: { grid: { display: false }, border: { display: false } }, x: yA({ ticks: { callback: v => v + '%' } }) } }, plugins: [dataLabels(v => nf(v, 2) + '%', { h: true, only: 1 })] });
+  const mk = Object.keys(MLR.pred);
+  $('mlErr').innerHTML = '<table class="mx"><thead><tr><th>Quarter</th><th>Actual</th>' + mk.map(k => `<th>${k.replace(' (ML + stats)', '').replace('LightGBM', 'LGBM').replace('XGBoost', 'XGB')}</th>`).join('') + '</tr></thead><tbody>' +
+    MLR.test_labels.map((q, i) => `<tr><td>${q.replace('Q', ' Q')}</td><td>${nf(MLR.test_actual[i])}</td>${mk.map(k => { const e = (MLR.pred[k][i] / MLR.test_actual[i] - 1) * 100, bg = Math.abs(e) <= 2 ? '#dff6dd' : Math.abs(e) <= 5 ? '#fff4ce' : '#fde7e9'; return `<td style="background:${bg}" data-tip="${k}: forecast ${m(MLR.pred[k][i])} vs actual ${m(MLR.test_actual[i])}">${sg(e, 1)}</td>`; }).join('')}</tr>`).join('') +
+    `<tr class="tot"><td>MAPE</td><td></td>${mk.map(k => `<td>${pc(Mx[k].mape, 2)}</td>`).join('')}</tr></tbody></table>`;
+  const fn = Object.keys(MLR.importance.XGBoost), nm = { ratio_lag1: 'YoY growth, last quarter', ratio_lag2: 'YoY growth, 2 quarters ago', q: 'Quarter number', hz_yoy: 'Horizon acquisition effect', q1: 'Q1 flag', q2: 'Q2 flag', q3: 'Q3 flag', q4: 'Q4 flag' };
+  const norm = o => { const s = Object.values(o).reduce((a, b) => a + b, 0) || 1; return fn.map(f => o[f] / s * 100); };
+  chart('mlImp', { type: 'bar', data: { labels: fn.map(f => nm[f] || f), datasets: [bar('XGBoost', norm(MLR.importance.XGBoost), '#E66C37', { maxBarThickness: 12 }), bar('LightGBM', norm(MLR.importance.LightGBM), '#1AAB40', { maxBarThickness: 12 })] }, options: { indexAxis: 'y', plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pc(c.parsed.x, 0) } } }, scales: { y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10.5 } } }, x: yA({ ticks: { callback: v => v + '%' } }) } } });
+  const q4k = Object.keys(MLR.q4_2026);
+  chart('mlQ4', { type: 'bar', data: { labels: q4k.map(k => k.replace(' (ML + stats)', '')), datasets: [bar('Q4 2026 forecast', q4k.map(k => MLR.q4_2026[k]), q4k.map(k => cols[k]), { maxBarThickness: 26 })] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => m(c.parsed.y), footer: it => `vs guidance-implied ${bn(lo)}–${bn(hi).replace('$', '')} · vs Q4 2025 ${sg((it[0].parsed.y / D.Q.rev25[3] - 1) * 100)}` } } }, scales: { x: xA({ ticks: { font: { size: 10 } } }), y: yA({ min: 9500, max: 11000 }) } },
+    plugins: [{ id: 'band', beforeDatasetsDraw(c) { const y = c.scales.y, a = c.chartArea, ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(26,171,64,.12)'; ctx.fillRect(a.left, y.getPixelForValue(hi), a.right - a.left, y.getPixelForValue(lo) - y.getPixelForValue(hi)); ctx.fillStyle = '#107C10'; ctx.font = '10.5px Segoe UI'; ctx.fillText('Guidance-implied Q4 range', a.left + 4, y.getPixelForValue(lo) - 5); ctx.restore(); } }, dataLabels(v => nf(v / 1000, 2) + 'B')] });
+  $('mc1In').innerHTML = slider('m1S', 'Forecast error volatility (1 s.d., from backtest ' + pc(MLR.ens_resid_sd * 100, 1) + ')', 1, 8, .1, +(MLR.ens_resid_sd * 100).toFixed(1), 'pct') + slider('m1B', 'Adjustment to ML Q4 forecast', -6, 6, .5, 0, 'spct');
+  bind(['m1S', 'm1B'], mc1); mc1();
+  $('mc2In').innerHTML = slider('m2G', 'Growth brands: mean growth', 0, 40, 1, 22, 'pct') + slider('m2Gs', 'Growth brands: volatility', 1, 15, 1, 6, 'pct') + slider('m2E', 'LOE brands: mean change', -45, 0, 1, -20, 'spct') + slider('m2Es', 'LOE brands: volatility', 1, 20, 1, 8, 'pct') + slider('m2B', 'Established: mean change', -15, 5, 1, -3, 'spct') + slider('m2F', 'FX on ROW: volatility', 0, 8, .5, 3, 'pct');
+  bind(['m2G', 'm2Gs', 'm2E', 'm2Es', 'm2B', 'm2F'], () => { }); $('mc2Run').onclick = mc2; mc2();
+  $('mlHow').innerHTML = '<table class="mx"><thead><tr><th>Step</th><th style="text-align:left">What it does</th></tr></thead><tbody>' + [
+    ['1. Data', '31 quarters of total revenues (Q1 2019 – Q3 2026) from Amgen releases; step flag for the Horizon acquisition (Oct 2023).'],
+    ['2. Features', 'Recent YoY growth (lags 1–2), quarter seasonality, acquisition flag. Tree models predict the YoY growth ratio, so they can extrapolate a growing series.'],
+    ['3. Models', 'SARIMAX (seasonal ARIMA with exogenous flag), Prophet (trend + seasonality + regressor), XGBoost and LightGBM (gradient-boosted trees, shallow to avoid overfitting).'],
+    ['4. Backtest', 'Rolling origin: each test quarter is forecast only from data before it, exactly as a forecaster would have done.'],
+    ['5. Ensemble', 'Simple average of the four models: reduces variance and the worst-case miss.'],
+    ['6. Simulation', 'Monte Carlo on backtest errors (Q4 / FY2026) and on business drivers (next year), to give a range, not a single number.']
+  ].map(r => `<tr><td><b>${r[0]}</b></td><td style="text-align:left;white-space:normal;color:#605e5c">${r[1]}</td></tr>`).join('') + '</tbody></table><div class="note">Code: forecast_models.py (Python). Small sample: results are indicative and would be re-validated on monthly brand × market data.</div>';
+  $('mlWhy').innerHTML = li([`<b>More accurate:</b> the ensemble cut average error from ${pc(man.mape, 2)} to ${pc(ens.mape, 2)} (−${pc((1 - ens.mape / man.mape) * 100, 0)}) and the worst quarter from ${pc(man.maxabs, 1)} to ${pc(ens.maxabs, 1)}.`, `<b>Less biased:</b> the manual method over-forecast by ${pc(man.bias, 1)} on average (it carried the Horizon growth spike forward); models learned that the acquisition effect fades.`, '<b>Independent baseline:</b> ML gives finance a neutral starting point to challenge market submissions, rather than replacing judgement.', '<b>Ranges, not points:</b> Monte Carlo turns forecasts into probabilities (e.g. chance of landing in guidance), which is what leadership needs for decisions.', '<b>Scalable:</b> the same pipeline can run monthly by brand × market, automatically, with accuracy and bias tracked every cycle.']);
+  aiBox('ai_ml', [`<b>${best[0]}</b> was the most accurate approach (MAPE ${pc(best[1].mape, 2)}) vs <b>${pc(man.mape, 2)}</b> for the manual forecast: a ${pc((1 - best[1].mape / man.mape) * 100, 0)} reduction in error.`, `<b>The manual method over-forecast</b> by ${pc(man.bias, 1)} on average because trailing growth still included the Horizon acquisition step-up; the models adjust for it.`, `<b>Q4 2026:</b> all models forecast ${bn(Math.min(...Object.values(MLR.q4_2026)))}–${bn(Math.max(...Object.values(MLR.q4_2026))).replace('$', '')}, at or above the top of the guidance-implied ${bn(lo)}–${bn(hi).replace('$', '')}, suggesting upside to guidance.`, '<b>Caveat:</b> 31 quarters is a small sample; in practice these models would run on monthly brand × market data with many more observations.']);
+};
+function mc1() {
+  const r = rng(42), sd = val('m1S') / 100, adj = 1 + val('m1B') / 100, q4 = MLR.q4_2026['Ensemble (ML + stats)'] * adj, N = 10000, fy = [];
+  for (let i = 0; i < N; i++) fy.push((MLR.ytd_2026 + q4 * Math.exp(normal(r) * sd)) / 1000);
+  const pIn = fy.filter(v => v >= G.lo && v <= G.hi).length / N * 100, pAb = fy.filter(v => v > G.hi).length / N * 100, pBe = fy.filter(v => v < G.lo).length / N * 100;
+  outg('mc1Out', [['P(within guidance)', pc(pIn, 0)], ['P(above top of range)', pc(pAb, 0)], ['P(below range)', pc(pBe, 0)], ['FY2026 P10 / P50 / P90', `$${pctl(fy, 10).toFixed(2)} / ${pctl(fy, 50).toFixed(2)} / ${pctl(fy, 90).toFixed(2)}B`]]);
+  hist('mc1H', fy, 40, { color: x => x >= G.lo && x <= G.hi ? '#1AAB40' : x > G.hi ? '#118DFF' : '#D64550' });
+}
+function mc2() {
+  const r = rng(7), N = 10000, out = [], gB = bk('G'), eB = bk('E'), bB = bk('B'), row = A[4].row, ps0 = A[4].ps;
+  for (let i = 0; i < N; i++) { const g = val('m2G') / 100 + normal(r) * val('m2Gs') / 100, e = val('m2E') / 100 + normal(r) * val('m2Es') / 100, b = val('m2B') / 100 + normal(r) * .02, fx = normal(r) * val('m2F') / 100; out.push((ps0 + gB * g + eB * e + bB * b + row * fx) / 1000); }
+  const p10 = pctl(out, 10), p50 = pctl(out, 50), p90 = pctl(out, 90), pg = out.filter(v => v > ps0 / 1000).length / N * 100;
+  outg('mc2Out', [['P10 (downside)', b$(p10, 2)], ['P50 (median)', b$(p50, 2) + ' (' + sg((p50 * 1000 / ps0 - 1) * 100) + ')'], ['P90 (upside)', b$(p90, 2)], ['Probability of growth vs FY2025', pc(pg, 0)]]);
+  hist('mc2H', out, 40, { color: x => x < p10 ? '#D64550' : x > p90 ? '#1AAB40' : '#118DFF' });
+}
+
+/* =================== HOVER TOOLTIPS =================== */
+(function () {
+  const tip = document.createElement('div'); tip.id = 'pbTip'; document.body.appendChild(tip);
+  let cur = null;
+  document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (!el) { tip.style.display = 'none'; cur = null; return; } cur = el; tip.innerHTML = el.getAttribute('data-tip').replace(/ \| /g, '<br>'); tip.style.display = 'block'; });
+  document.addEventListener('mousemove', e => { if (!cur) return; const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14; tip.style.left = x + 'px'; tip.style.top = y + 'px'; });
+})();
+
+/* =================== INIT =================== */
+const start = (location.hash || '#exec').slice(1);
+show(RENDER[start] ? start : 'exec');
+
+/* =================== FINANCE DESK: question answering over Amgen public data =================== */
+(function () {
+  const YL = D.YRS;
+  const PMAP = { overview: 'exec', revenue: 'exec', portfolio: 'brands', erosion: 'erosion', intl: 'markets', pnl: 'margin', cash: 'margin', guide: 'forecast', ir: 'forecast', role: 'prod' };
+  const see = t0 => { const t = PMAP[t0] || t0; return `<div class="fd-src">See page: <a href="#${t}" data-tab="${t}">${document.querySelector('.tab[data-t="' + t + '"]').textContent.replace(/^\d/, '')}</a></div>`; };
+  const has = (t, ...w) => w.some(x => t.includes(x));
+  const tbl = (head, rows) => '<div class="fd-tw"><table class="t"><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+  const li = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+
+  /* ---------- metric catalogue (annual) ---------- */
+  const M = [
+    { n: 'Total revenues', k: 'rev', u: 'm', al: ['total revenues', 'total revenue', 'revenues', 'revenue', 'sales', 'turnover', 'top line', 'topline'], s: 'overview', q: 'rev' },
+    { n: 'Product sales', k: 'ps', u: 'm', al: ['product sales', 'product revenue'], s: 'revenue', q: 'ps' },
+    { n: 'Other revenues', k: 'other', u: 'm', al: ['other revenues', 'other revenue', 'royalt', 'collaboration revenue'], s: 'revenue' },
+    { n: 'Cost of sales (GAAP)', k: 'cos', u: 'm', al: ['cost of sales', 'cogs', 'cost of goods'], s: 'pnl' },
+    { n: 'R&D (GAAP)', k: 'rd', u: 'm', al: ['research and development', 'r&d', 'rnd', 'research'], s: 'pnl' },
+    { n: 'SG&A (GAAP)', k: 'sga', u: 'm', al: ['sg&a', 'sga', 'selling general', 'selling, general', 'commercial spend', 'commercial opex'], s: 'pnl' },
+    { n: 'GAAP operating income', k: 'oi', u: 'm', al: ['operating income', 'operating profit', 'ebit'], s: 'pnl' },
+    { n: 'GAAP operating margin', k: 'gmar', u: 'p', al: ['gaap operating margin', 'gaap margin'], s: 'pnl' },
+    { n: 'Non-GAAP operating margin', k: 'nmar', u: 'p', al: ['non-gaap operating margin', 'non gaap operating margin', 'non-gaap margin', 'operating margin', 'margin'], s: 'pnl' },
+    { n: 'Net income', k: 'ni', u: 'm', al: ['net income', 'net profit', 'profit after tax', 'pat', 'profit', 'earnings'], s: 'pnl' },
+    { n: 'GAAP EPS', k: 'eps', u: 'd', al: ['gaap eps', 'diluted eps', 'gaap earnings per share'], s: 'ir', q: 'eps' },
+    { n: 'Non-GAAP EPS', k: 'neps', u: 'd', al: ['non-gaap eps', 'non gaap eps', 'adjusted eps', 'eps', 'earnings per share'], s: 'ir', q: 'neps' },
+    { n: 'Operating cash flow', k: 'ocf', u: 'b', al: ['operating cash flow', 'cash from operations', 'ocf', 'cfo'], s: 'cash' },
+    { n: 'Capital expenditure', k: 'capex', u: 'b', al: ['capex', 'capital expenditure'], s: 'cash' },
+    { n: 'Free cash flow', k: 'fcf', u: 'b', al: ['free cash flow', 'fcf'], s: 'cash', q: 'fcf' },
+    { n: 'Dividends paid', k: 'div', u: 'b', al: ['dividends paid', 'dividend payout'], s: 'cash' },
+    { n: 'Dividend per share', k: 'dps', u: 'd', al: ['dividend per share', 'dps', 'dividend'], s: 'ir' },
+    { n: 'Share repurchases', k: 'buy', u: 'b', al: ['buyback', 'buy back', 'repurchase'], s: 'cash' },
+    { n: 'Debt outstanding', k: 'debt', u: 'b', al: ['debt', 'borrowing', 'leverage'], s: 'cash' },
+    { n: 'Cash and equivalents', k: 'cash', u: 'b', al: ['cash balance', 'cash position', 'cash and equivalents'], s: 'cash' },
+    { n: 'US product sales', k: 'us', u: 'm', al: ['us sales', 'u.s. sales', 'us product sales', 'united states'], s: 'intl' },
+    { n: 'ROW product sales', k: 'row', u: 'm', al: ['row sales', 'rest of world', 'international sales', 'ex-us', 'ex us', 'outside the us'], s: 'intl' },
+    { n: 'Revenue growth', k: 'growth', u: 'p', al: ['revenue growth', 'growth rate'], s: 'revenue' }
+  ];
+  const AL = M.flatMap(x => x.al.map(a => [a, x])).sort((a, b) => b[0].length - a[0].length);
+  const F = { m: v => m(v), b: v => b$(v), p: v => pc(v), d: v => usd(v) };
+  const fv = (x, v) => v == null || isNaN(v) ? 'n/a' : F[x.u](v);
+
+  /* ---------- products ---------- */
+  const PAL = { 'repatha': 'Repatha', 'evolocumab': 'Repatha', 'evenity': 'EVENITY', 'romosozumab': 'EVENITY', 'prolia': 'Prolia', 'denosumab': 'Prolia', 'tepezza': 'TEPEZZA', 'krystexxa': 'KRYSTEXXA', 'uplizna': 'UPLIZNA', 'tavneos': 'TAVNEOS', 'ultra-rare': 'Ultra-Rare products', 'ultra rare': 'Ultra-Rare products', 'tezspire': 'TEZSPIRE', 'otezla': 'Otezla', 'enbrel': 'Enbrel', 'amjevita': 'AMJEVITA/AMGEVITA', 'amgevita': 'AMJEVITA/AMGEVITA', 'pavblu': 'PAVBLU', 'wezlana': 'WEZLANA/WEZENLA', 'wezenla': 'WEZLANA/WEZENLA', 'blincyto': 'BLINCYTO', 'vectibix': 'Vectibix', 'kyprolis': 'KYPROLIS', 'lumakras': 'LUMAKRAS/LUMYKRAS', 'lumykras': 'LUMAKRAS/LUMYKRAS', 'xgeva': 'XGEVA', 'nplate': 'Nplate', 'imdelltra': 'IMDELLTRA', 'mvasi': 'MVASI', 'aranesp': 'Aranesp', 'parsabiv': 'Parsabiv', 'neulasta': 'Neulasta' };
+  const TAs = { 'general medicine': 'General Medicine', 'rare disease': 'Rare Disease', 'inflammation': 'Inflammation', 'oncology': 'Oncology', 'established': 'Established' };
+  const findProds = t => { const out = []; Object.keys(PAL).forEach(k => { if (t.includes(k) && !out.includes(PAL[k])) out.push(PAL[k]); }); return out.map(n => D.P.find(p => p.n === n)); };
+  const bucketName = { G: 'growth brand', E: 'brand facing erosion / loss of exclusivity', B: 'established brand' };
+  function prodAns(p) {
+    const q = D.PQ[p.n];
+    let h = `<b>${p.n}</b> (${p.ta}, ${bucketName[p.b]})<ul><li>FY2025 sales <b>${m(p.f25)}</b> (${p.g == null ? 'n/m' : sg(p.g)} vs FY2024 ${m(p.f24)}); FY2023 ${p.f23 ? m(p.f23) : 'n/a'}</li><li>US ${m(p.us)} · ROW ${m(p.row)} (${pc(p.rowSh, 0)} outside the US)</li><li>Share of Amgen product sales: ${pc(p.f25 / A[4].ps * 100)}</li></ul>`;
+    if (q) h += `2026 quarters: ${q.q26.map((v, i) => `Q${i + 1} ${m(v)}${q.q25[i] ? ` (${sg((v / q.q25[i] - 1) * 100, 0)})` : ''}`).join(' · ')}.`;
+    const notes = { 'Prolia': ' Biosimilars launched globally in 2025–26; Q2 2026 showed volume −20% and net price −12%.', 'Enbrel': ' Fell 33% in FY2025 after Medicare price negotiation (net price lower).', 'XGEVA': ' Same molecule as Prolia (denosumab); biosimilar erosion from 2025–26.', 'Repatha': ' Amgen\'s largest growth brand, driven by volume and outcomes data.', 'TEZSPIRE': ' Partnered with AstraZeneca; Amgen reports US sales.', 'KRYSTEXXA': ' Acquired with Horizon (Oct 2023).', 'TEPEZZA': ' Acquired with Horizon (Oct 2023); Japan launch adds international growth.', 'Otezla': ' $1.2B impairment recorded in FY2025.' };
+    return h + (notes[p.n] || '') + see('portfolio');
+  }
+
+  /* ---------- periods ---------- */
+  function norm(q) { return ' ' + q.toLowerCase().replace(/fy\s*-?\s*20(\d\d)/g, 'fy$1').replace(/fy\s+(\d\d)/g, 'fy$1').replace(/[?!,;:()]/g, ' ').replace(/\s+/g, ' ') + ' '; }
+  function years(t) { const o = []; [21, 22, 23, 24, 25].forEach((y, i) => { if (new RegExp('fy' + y + '\\b|\\b20' + y + '\\b').test(t)) o.push(i); }); if (has(t, 'last year', 'previous year', 'prior year')) o.push(4); return [...new Set(o)].sort(); }
+  function quarter(t) { const mm = t.match(/\bq([1-4])\b/); return mm ? +mm[1] : null; }
+  const is26 = t => /\b2026\b|fy26\b|this year|current year|ytd|year to date/.test(t);
+
+  /* ---------- topic answers ---------- */
+  const T = {
+    help: () => `I answer questions on Amgen's public financials (FY2021 – Q3 2026). Try:${li(['"Revenue in FY2025" · "Non-GAAP EPS trend" · "Free cash flow 2024"', '"Q3 2026 revenue" · "2026 YTD" · "Guidance" · "What does Q4 need?"', '"Repatha" · "Compare Prolia and XGEVA" · "Top 5 products" · "Fastest growing brands"', '"Oncology sales" · "International sales" · "Which brands depend on ROW?"', '"Biosimilar erosion" · "Volume vs price" · "Operating expenses" · "Debt and leverage"', '"What if Prolia falls 50%?" · "What if FX is −5%?" · "What if net price falls 3%?"', '"Summary" · "SWOT" · "Risks" · "Analyst questions" · "What is gross-to-net?"', '"How can Puneet help GM&P?" · "90-day plan" · "What moves to India?" · "AI in finance"'])}`,
+    summary: () => '<b>Amgen at a glance</b>' + li(C.summary()) + see('overview'),
+    watch: () => '<b>What finance leadership should watch</b>' + li(C.watch) + see('overview'),
+    swot: () => Object.entries(C.swot).map(([k, v]) => `<b>${k}</b>${li(v)}`).join('') + see('overview'),
+    ytd: () => `<b>2026 year to date (Jan–Sep) vs Jan–Sep 2025</b>${tbl(['Metric', '2026 YTD', '2025 YTD', 'Change'], [['Total revenues', bn(YTD.rev), bn(YTD.rev25), sg((YTD.rev / YTD.rev25 - 1) * 100)], ['Product sales', bn(YTD.ps), bn(YTD.ps25), sg((YTD.ps / YTD.ps25 - 1) * 100)], ['Non-GAAP EPS', usd(YTD.neps), usd(YTD.neps25), sg((YTD.neps / YTD.neps25 - 1) * 100)], ['GAAP EPS', usd(YTD.eps), usd(YTD.eps25), sg((YTD.eps / YTD.eps25 - 1) * 100)], ['Free cash flow', b$(YTD.fcf), b$(YTD.fcf25), sg((YTD.fcf / YTD.fcf25 - 1) * 100)]])}US ${bn(sum(D.Q.us26))} · ROW ${bn(sum(D.Q.row26))} (${pc(sum(D.Q.row26) / YTD.ps * 100)}).` + see('overview'),
+    quarters: () => `<b>Quarterly results</b>${tbl(['Quarter', 'Revenues 2025', 'Revenues 2026', 'YoY', 'Non-GAAP EPS 2026'], D.Q.lab.map((l, i) => [l, m(D.Q.rev25[i]), D.Q.rev26[i] ? m(D.Q.rev26[i]) : '–', D.Q.rev26[i] ? sg((D.Q.rev26[i] / D.Q.rev25[i] - 1) * 100) : '–', D.Q.neps26[i] ? usd(D.Q.neps26[i]) : '–']))}` + see('revenue'),
+    guide: () => { const lo = G.lo * 1000 - YTD.rev, hi = G.hi * 1000 - YTD.rev; return `<b>2026 guidance (latest, Nov 2026)</b><ul><li>Total revenues $${G.lo}–${G.hi}B (Feb: $37.0–38.4B; Apr: $37.1–38.5B; Aug: $38.2–39.4B)</li><li>Non-GAAP EPS $${G.elo.toFixed(2)}–${G.ehi.toFixed(2)} (Feb: $21.60–23.00)</li><li>GAAP EPS $18.34–19.28; capex ~$2.6B; buybacks up to $3.0B; non-GAAP tax rate 15.0–16.5%</li></ul>Jan–Sep revenues of ${bn(YTD.rev)} imply Q4 of ${bn(lo)}–${bn(hi)} (${sg((lo / D.Q.rev25[3] - 1) * 100)} to ${sg((hi / D.Q.rev25[3] - 1) * 100)} vs Q4 2025). Implied Q4 non-GAAP EPS: ${usd(G.elo - YTD.neps)}–${usd(G.ehi - YTD.neps)}.` + see('guide'); },
+    erosion: () => { const pr = D.P.find(p => p.n === 'Prolia'), xg = D.P.find(p => p.n === 'XGEVA'), en = D.P.find(p => p.n === 'Enbrel'); const eSum = sum(D.P.filter(p => p.b === 'E').map(p => p.f25)); return `<b>Erosion and loss of exclusivity</b><ul><li>Brands facing erosion were ${bn(eSum)} (${pc(eSum / A[4].ps * 100, 0)}) of FY2025 product sales: Prolia ${bn(pr.f25)}, XGEVA ${bn(xg.f25)}, Enbrel ${bn(en.f25)}, Otezla, KYPROLIS, MVASI, AMJEVITA.</li><li>Prolia: ${D.PQ.Prolia.q26.map((v, i) => `Q${i + 1} ${m(v)} (${sg((v / D.PQ.Prolia.q25[i] - 1) * 100, 0)})`).join(', ')}. Q2 split: volume −20%, net price −12%.</li><li>XGEVA: Q1 −27%, Q2 −34% (volume −22%, net price −8%).</li><li>Enbrel fell 33% in FY2025 after Medicare price negotiation.</li><li>Growth brands (Repatha, EVENITY, TEZSPIRE, UPLIZNA, BLINCYTO and others) have more than offset the decline so far in 2026.</li></ul>` + see('erosion'); },
+    pv: () => `<b>Volume vs net selling price</b>${tbl(['Period', 'Volume', 'Net price', 'Other'], [['FY2022', '+10%', '−3%', 'FX −2%'], ['FY2025', '+13%', '−3%', '–'], ['Q4 2025', '+10%', '−4%', '–'], ['Q1 2026', '+9%', '−2%', 'Inventory −2%']])}Amgen's growth is volume-led; net price falls 2–4 points a year from biosimilar competition, US pricing policy and international price pressure.` + see('revenue'),
+    intl: () => { const f = A[4], p = A[3]; const top = [...D.P].filter(x => x.n !== 'Other products').sort((a, b) => b.row - a.row).slice(0, 6); return `<b>US vs rest of world</b><ul><li>FY2025: US ${bn(f.us)} (${sg((f.us / p.us - 1) * 100)}), ROW ${bn(f.row)} (${sg((f.row / p.row - 1) * 100)}); ROW = ${pc(f.row / f.ps * 100)} of product sales.</li><li>2026 Jan–Sep: ROW ${bn(sum(D.Q.row26))} (${pc(sum(D.Q.row26) / YTD.ps * 100)}).</li><li>Largest ROW brands: ${top.map(x => `${x.n.split('/')[0]} ${m(x.row)}`).join(', ')}.</li><li>Most international: AMGEVITA (92%), Aranesp (70%), WEZENLA (55%), Vectibix (49%). Least: TEPEZZA (8%), PAVBLU (1%).</li><li>A 5% currency move shifts revenue by ~${bn(f.row * .05)}.</li></ul>` + see('intl'); },
+    opex: () => { const f = A[4], p = A[3]; return `<b>Operating expenses (non-GAAP)</b>${tbl(['Line', 'FY2024', 'FY2025', 'Change', '% PS FY2025'], [['Cost of sales', m(p.ncos), m(f.ncos), sg((f.ncos / p.ncos - 1) * 100), pc(f.ncos / f.ps * 100)], ['R&D', m(p.nrd), m(f.nrd), sg((f.nrd / p.nrd - 1) * 100), pc(f.nrd / f.ps * 100)], ['SG&A', m(p.nsga), m(f.nsga), sg((f.nsga / p.nsga - 1) * 100), pc(f.nsga / f.ps * 100)]])}Non-GAAP operating margin ${pc(f.nmar)} (FY2024 ${pc(p.nmar)}). In Q2 2026 non-GAAP cost of sales rose to 19.6% of product sales (from 17.7%) on mix; Q3 2026 R&D +11%, SG&A −1%.` + see('pnl'); },
+    cash: () => `<b>Cash, debt and capital allocation</b>${tbl(['', ...YL.map(y => y.replace('FY', ''))], [['Free cash flow ($B)', ...A.map(a => nf(a.fcf, 1))], ['Dividends ($B)', ...A.map(a => nf(a.div, 1))], ['Buybacks ($B)', ...A.map(a => nf(a.buy, 1))], ['Debt ($B)', ...A.map(a => nf(a.debt, 1))], ['DPS ($)', ...A.map(a => nf(a.dps, 2))]])}Sep 2026: debt ${b$(D.Q3.debt)}, cash ${b$(D.Q3.cash)}. Debt/EBITDA ~3.2× at end-2025. 2026: dividend $2.52/quarter (+6%), capex ~$2.6B, buybacks up to $3B.` + see('cash'),
+    horizon: () => `<b>Horizon Therapeutics acquisition</b> (closed 6 Oct 2023, ~$28B)<ul><li>Added TEPEZZA, KRYSTEXXA, UPLIZNA and Ultra-Rare products: ${bn(D.P.filter(p => ['TEPEZZA', 'KRYSTEXXA', 'UPLIZNA', 'Ultra-Rare products'].includes(p.n)).reduce((a, p) => a + p.f25, 0))} of FY2025 sales.</li><li>Debt rose from $38.9B (FY2022) to $64.6B (FY2023); now ${b$(D.Q3.debt)}.</li><li>Amortisation of acquired intangibles lifts GAAP cost of sales, which is why GAAP and non-GAAP margins differ by ~20 points.</li></ul>` + see('cash'),
+    risks: () => `<b>Key risks</b>${li(['Pace of biosimilar erosion on Prolia and XGEVA', 'US drug pricing policy (Medicare negotiation hit Enbrel −33% in FY2025)', 'Net selling price decline of 2–4% a year', 'Rising cost of sales on mix', 'Competition in obesity (MariTide) and immunology', 'Currency on ~27% of sales outside the US', 'High debt (~3.2× EBITDA) after Horizon'])}` + see('overview'),
+    analyst: () => '<b>Likely analyst questions</b>' + C.qa.map(q => `<div style="margin:5px 0"><b>Q. ${q[0]}</b><br>${q[1]}</div>`).join('') + see('ir'),
+    messages: () => '<b>Earnings call key messages</b>' + li(C.messages) + see('ir'),
+    pipeline: () => `<b>Pipeline highlights (from 2026 releases)</b>${li(['MariTide (obesity): Phase 3 MARITIME programme; MARITIME-CV enrolment complete; two further Phase 3 type 2 diabetes studies planned from Q4 2026', 'TEPEZZA: Japanese Phase 3 study met both primary endpoints', 'R&D rose 22% in FY2025 and 11% in Q3 2026, driven by early pipeline and MariTide'])}This page focuses on financials; see Amgen's pipeline disclosures for detail.` + see('pnl'),
+    def: t => {
+      const Dd = { 'gross-to-net': '<b>Gross-to-net (GTN):</b> the deductions between list price and net revenue: rebates to payers and government programmes, chargebacks, distributor fees, co-pay support and returns. Amgen reports these as "sales deductions". Small GTN errors move net revenue a lot, so they need monthly true-ups.', 'non-gaap': '<b>Non-GAAP:</b> Amgen excludes acquisition-related amortisation, impairments, restructuring and some other items. The biggest gap is amortisation of Horizon and other intangibles in cost of sales, so non-GAAP operating margin (~46–48%) is well above GAAP (~26–37%).', 'loss of exclusivity': '<b>Loss of exclusivity (LOE):</b> when patents expire, biosimilars or generics enter and sales fall through lower volume and lower net price. Prolia and XGEVA are going through this in 2025–26.', 'biosimilar': '<b>Biosimilar:</b> a near-identical version of an approved biologic. Amgen both faces biosimilars (Prolia, XGEVA) and sells its own (AMGEVITA, PAVBLU, WEZLANA, MVASI).', 'free cash flow': '<b>Free cash flow:</b> operating cash flow minus capital expenditure. Amgen generated $8.1B in FY2025.', 'volume': '<b>Volume vs price:</b> product sales growth = volume growth + net selling price change + inventory + FX. Amgen\'s growth is volume-led while net price declines.', 'operating margin': '<b>Operating margin:</b> Amgen reports it as operating income ÷ product sales (not total revenues).' };
+      const k = Object.keys(Dd).find(x => t.includes(x) || (x === 'gross-to-net' && has(t, 'gross to net', 'gtn', 'sales deduction', 'rebate')) || (x === 'loss of exclusivity' && has(t, ' loe ')));
+      return k ? Dd[k] : null;
+    },
+    role: () => `<b>How Puneet can help GM&amp;P Commercial Finance in India</b>${li(['<b>Done it before:</b> set up and led the FP&amp;A, Analytics &amp; Transformation pillar of Agilent\'s India Finance CoE for a ~$7B global business.', '<b>Planning depth:</b> AOP, monthly rolling forecasts and LRP; CFO reporting for the Americas and Europe by working day 7–8.', '<b>Finance + technology:</b> ML forecasts above 95% accuracy, a Revenue Control Tower (Power BI, Fabric, Snowflake), GenAI commentary, 4,000+ hours saved a year.', '<b>Commercial insight:</b> price-volume-mix, deal-desk pricing and discounts, product and customer profitability, OpEx and headcount models.', '<b>Approach for GM&amp;P:</b> standardise first, automate what repeats, move the India team up to insight; clear service levels and governance with regional and local finance.'])}` + see('role'),
+    plan90: () => '<b>First 90 days</b><br><b>Days 1–30</b>' + li(C.d30) + '<b>Days 31–60</b>' + li(C.d60) + '<b>Days 61–90</b>' + li(C.d90) + see('role'),
+    ops: () => '<b>What to consolidate in India, and when</b>' + tbl(['Activity', 'Months', 'Wave'], C.ops.map(o => [o[0], o[1] + '–' + o[2], o[4]])) + 'Stays with markets: local pricing and tender decisions, reimbursement negotiations, final commercial sign-off.' + see('role'),
+    ai: () => '<b>Finance + technology roadmap</b>' + tbl(['Phase', 'What', 'Outcome'], C.tech) + 'At Agilent: ML forecasts above 95% accuracy, a Revenue Control Tower, GenAI commentary with review, and 4,000+ hours a year automated.' + see('role'),
+    team: () => '<b>Team design (illustrative)</b>' + tbl(['Pod', 'Start', 'Year 2'], C.team) + see('role'),
+    kpi: () => '<b>How success would be measured</b>' + tbl(['Measure', 'Target', 'Review'], C.kpi) + see('role'),
+    india: () => `<b>Amgen India</b><ul><li>Technology and innovation site in Hyderabad (HITEC City), opened Feb 2025, with a $200M initial investment, focused on AI, data science and digital innovation.</li><li>Finance roles there span FP&amp;A, G&amp;A and technology finance, operations finance and next-generation forecasting, with Anaplan used for OpEx planning.</li><li>The GM&amp;P Commercial Finance team starts with ~7 people and is expected to grow as more activities are consolidated.</li></ul>` + see('role')
+  };
+
+  /* ---------- rankings ---------- */
+  function rank(t) {
+    const pool = D.P.filter(p => p.n !== 'Other products'); const n = +(t.match(/\btop\s*(\d+)/) || [])[1] || 5;
+    if (has(t, 'fastest', 'growing', 'growth brand')) { const r = pool.filter(p => p.f24 >= 100).sort((a, b) => b.g - a.g).slice(0, n); return `<b>Fastest-growing brands, FY2025</b> (FY2024 sales above $100M)${tbl(['Brand', 'FY2025', 'Growth'], r.map(p => [p.n, m(p.f25), sg(p.g, 0)]))}` + see('portfolio'); }
+    if (has(t, 'declin', 'falling', 'worst', 'eroding', 'shrinking')) { const r = pool.filter(p => p.g < 0).sort((a, b) => a.g - b.g); return `<b>Declining brands, FY2025</b>${tbl(['Brand', 'FY2025', 'Change'], r.map(p => [p.n, m(p.f25), sg(p.g, 0)]))}` + see('portfolio'); }
+    const r = pool.sort((a, b) => b.f25 - a.f25).slice(0, n); return `<b>Top ${n} brands by FY2025 sales</b>${tbl(['Brand', 'FY2025', 'Growth', 'Share'], r.map(p => [p.n, m(p.f25), sg(p.g, 0), pc(p.f25 / A[4].ps * 100)]))}` + see('portfolio');
+  }
+  function taAns(ta) { const r = D.P.filter(p => p.ta === ta), f25 = sum(r.map(p => p.f25)), f24 = sum(r.map(p => p.f24)); return `<b>${ta}</b>: FY2025 ${bn(f25)} (${sg((f25 / f24 - 1) * 100)}), ${pc(f25 / A[4].ps * 100)} of product sales.${tbl(['Brand', 'FY2025', 'Growth'], r.sort((a, b) => b.f25 - a.f25).map(p => [p.n, m(p.f25), p.g == null ? 'n/m' : sg(p.g, 0)]))}` + see('portfolio'); }
+  function taAll() { const tas = [...new Set(D.P.map(p => p.ta))]; return `<b>Product sales by therapeutic area, FY2025</b>${tbl(['Area', 'FY2024', 'FY2025', 'Growth'], tas.map(ta => { const r = D.P.filter(p => p.ta === ta), a = sum(r.map(p => p.f24)), b = sum(r.map(p => p.f25)); return [ta, m(a), m(b), sg((b / a - 1) * 100)]; }))}` + see('portfolio'); }
+
+  /* ---------- what-ifs ---------- */
+  function whatIf(t) {
+    const nums = (t.replace(/\bq[1-4]\b/g, ' ').match(/-?\d+(\.\d+)?/g) || []).map(Number).filter(x => Math.abs(x) <= 100 && !(x >= 2020 && x <= 2030));
+    const pct = nums.find(x => x !== 0); if (pct == null) return null;
+    const f = A[4], neg = has(t, 'fall', 'drop', 'decline', 'lose', 'erode', 'down', 'cut', 'lower', '-' + Math.abs(pct)) ? -Math.abs(pct) : pct;
+    const ps = findProds(t);
+    if (ps.length) { const p = ps[0], d = p.f25 * neg / 100; return `<b>If ${p.n} changes ${sg(neg, 0)}</b> on its FY2025 base of ${m(p.f25)}: ${(d > 0 ? '+' : '') + m(d)}, i.e. ${sg(d / f.ps * 100)} of total product sales. At a ~46% non-GAAP margin that is roughly ${(d > 0 ? '+' : '') + usd(d * .46 / f.sh)} per share before tax.` + see('erosion'); }
+    if (has(t, 'fx', 'currency', 'dollar', 'exchange')) { const d = f.row * neg / 100; return `<b>A ${sg(neg, 0)} currency effect on ROW sales</b> (${bn(f.row)} in FY2025) changes product sales by about ${(d > 0 ? '+' : '') + m(d)} (${sg(d / f.ps * 100)}).` + see('intl'); }
+    if (has(t, 'price', 'net selling', 'gtn', 'gross to net')) { const d = f.ps * neg / 100; return `<b>A ${sg(neg, 0)} change in net selling price</b> across the portfolio (constant volume) changes product sales by about ${(d > 0 ? '+' : '') + m(d)} and, because cost of sales barely moves, operating income by nearly the same amount: about ${sg(d / f.noi * 100)} of FY2025 non-GAAP operating income.` + see('revenue'); }
+    if (has(t, 'growth brand', 'growth brands')) { const g = sum(D.P.filter(p => p.b === 'G').map(p => p.f25)); return `<b>Growth brands ${sg(neg, 0)}</b> (FY2025 base ${bn(g)}): adds ${sg(g * neg / 100, 0, 'M')} to product sales. Use the Growth vs Erosion model to combine with erosion.` + see('erosion'); }
+    if (has(t, 'sg&a', 'sga', 'opex', 'r&d')) { const base = has(t, 'r&d') ? f.nrd : f.nsga, d = base * neg / 100; return `<b>${has(t, 'r&d') ? 'R&D' : 'SG&A'} ${sg(neg, 0)}</b> on the FY2025 non-GAAP base of ${m(base)}: ${sg(d, 0, 'M')}, moving non-GAAP operating margin by about ${pts(-d / f.ps * 100)}.` + see('pnl'); }
+    if (has(t, 'cost of sales', 'cogs')) { return `<b>Each 1 point of cost of sales</b> as a % of product sales is worth about ${bn(f.ps * .01)} of operating income; ${sg(neg, 0, ' pts')} moves it by ${bn(-f.ps * neg / 100)}.` + see('pnl'); }
+    if (has(t, 'q4')) { const q4 = D.Q.rev25[3] * (1 + neg / 100), fy = (YTD.rev + q4) / 1000; return `<b>Q4 revenue ${sg(neg)} vs Q4 2025</b> gives Q4 ${bn(q4)} and FY2026 ${b$(fy, 2)}: ${fy >= G.lo && fy <= G.hi ? 'within' : fy > G.hi ? 'above' : 'below'} guidance of $${G.lo}–${G.hi}B.` + see('guide'); }
+    if (has(t, 'revenue', 'sales', 'grow')) { const r = f.rev * (1 + neg / 100); return `<b>Revenue ${sg(neg)}</b> on FY2025 (${bn(f.rev)}) gives ${bn(r)}; at a constant 46% non-GAAP margin, non-GAAP operating income of ~${bn(f.ps * (1 + neg / 100) * .461)}.` + see('pnl'); }
+    return null;
+  }
+
+  /* ---------- metric answers ---------- */
+  function mets(t) { let s = t; const o = []; for (const [a, x] of AL) { const re = new RegExp('(^|[^a-z0-9])' + a.replace(/[.*+?^${}()|[\]\\\/&]/g, '\\$&') + '(?=[^a-z0-9]|$)'); if (re.test(s)) { if (!o.includes(x)) o.push(x); s = s.replace(re, '$1 '); } } return o; }
+  function metricAns(ms, t) {
+    const x = ms[0], qn = quarter(t);
+    if (qn && x.q) { const a = D.Q[x.q + '25'] ? D.Q[x.q + '25'][qn - 1] : null, b = D.Q[x.q + '26'] ? D.Q[x.q + '26'][qn - 1] : null; const f = x.u === 'd' ? usd : (x.k === 'fcf' ? b$ : m); return `<b>${x.n}, Q${qn}</b>: 2026 ${b == null ? 'not yet reported' : '<b>' + f(b) + '</b>'} vs 2025 ${a == null ? 'n/a' : f(a)}${a && b ? ` (${sg((b / a - 1) * 100)})` : ''}.` + see('revenue'); }
+    if (is26(t) && !years(t).length) { if (['rev', 'ps', 'neps', 'eps', 'fcf'].includes(x.k)) return T.ytd(); if (x.k === 'us' || x.k === 'row') return T.intl(); if (['debt', 'cash'].includes(x.k)) return T.cash(); }
+    const ys = years(t);
+    if (ms.length > 1) { const cols = ys.length ? ys : [0, 1, 2, 3, 4]; return tbl(['', ...cols.map(i => YL[i])], ms.slice(0, 6).map(z => [z.n, ...cols.map(i => fv(z, A[i][z.k]))])) + see(ms[0].s); }
+    if (has(t, 'highest', 'best', 'peak', 'maximum', 'record')) { const v = A.map((a, i) => [a[x.k], i]).filter(z => z[0] != null).sort((a, b) => b[0] - a[0])[0]; return `Highest ${x.n}: <b>${YL[v[1]]}</b> at <b>${fv(x, v[0])}</b>.` + see(x.s); }
+    if (has(t, 'lowest', 'worst', 'minimum')) { const v = A.map((a, i) => [a[x.k], i]).filter(z => z[0] != null).sort((a, b) => a[0] - b[0])[0]; return `Lowest ${x.n}: <b>${YL[v[1]]}</b> at <b>${fv(x, v[0])}</b>.` + see(x.s); }
+    const chg = (a, b) => { const p = A[a][x.k], c = A[b][x.k]; if (p == null || c == null) return ''; return x.u === 'p' ? pts(c - p) : sg((c / p - 1) * 100); };
+    if (ys.length === 1) { const i = ys[0], v = A[i][x.k]; return `${x.n} in <b>${YL[i]}</b>: <b>${fv(x, v)}</b>${i && A[i - 1][x.k] != null ? ` (${chg(i - 1, i)} vs ${YL[i - 1]})` : ''}.` + see(x.s); }
+    if (ys.length === 2) return `${x.n}: ${YL[ys[0]]} <b>${fv(x, A[ys[0]][x.k])}</b> → ${YL[ys[1]]} <b>${fv(x, A[ys[1]][x.k])}</b> (${chg(ys[0], ys[1])}).` + see(x.s);
+    const first = A.findIndex(a => a[x.k] != null);
+    let s = `<b>${x.n}</b>: ${YL[first]} ${fv(x, A[first][x.k])} → FY2025 <b>${fv(x, A[4][x.k])}</b>` + (x.u !== 'p' && first < 4 && A[first][x.k] > 0 ? ` (CAGR ${pc((Math.pow(A[4][x.k] / A[first][x.k], 1 / (4 - first)) - 1) * 100)})` : '') + '.';
+    return s + tbl(YL.slice(first), [A.slice(first).map(a => fv(x, a[x.k]))]) + see(x.s);
+  }
+
+  /* ---------- router ---------- */
+  function answer(q) {
+    const t = norm(q); if (t.trim().length < 2) return T.help();
+    if (/^\s*(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/.test(t)) return 'Hello. ' + T.help();
+    if (has(t, 'thank')) return 'You are welcome. Anything else on Amgen\'s numbers?';
+    if (has(t, 'puneet', 'how can you help', 'why should we hire', 'your experience', 'candidate', 'fit for the role', 'why you', 'help gm&p', 'help amgen')) return T.role();
+    if (/^\s*help\s*$/.test(t) || has(t, 'what can you', 'what can i ask', 'examples')) return T.help();
+    if (has(t, 'what if', 'what-if', 'suppose', 'scenario', 'sensitivity', ' if ') && /\d/.test(t)) { const w = whatIf(t); if (w) return w; }
+    // role & interview
+    if (has(t, 'puneet', 'how can you help', 'why should we hire', 'your experience', 'candidate', 'fit for the role', 'why you')) return T.role();
+    if (has(t, '90 day', '90-day', 'first 90', '30 60 90', 'first three months', 'onboarding plan')) return T.plan90();
+    if (has(t, 'consolidate', 'move to india', 'moved to india', 'offshore', 'operating model', 'what moves')) return T.ops();
+    if (has(t, ' ai ', 'genai', 'automation', 'automate', 'technology roadmap', 'digital') && !has(t, 'xgboost', 'monte carlo', 'forecast accuracy', 'mape')) return T.ai();
+    if (has(t, 'team design', 'team structure', 'org design', 'organisation design', 'organization design', 'scale the team', 'hire')) return T.team();
+    if (has(t, 'kpi', 'scorecard', 'measure success', 'success look')) return T.kpi();
+    if (has(t, 'amgen india', 'hyderabad', 'india site', 'gm&p', 'gmp', 'global markets')) return T.india();
+    if (has(t, 'machine learning', ' ml ', 'xgboost', 'lightgbm', 'lgbm', 'sarimax', 'prophet', 'monte carlo', 'simulation', 'mape', 'forecast accuracy', 'backtest', 'predictive')) { const Mx = MLR.metrics; return `<b>ML forecasting results</b> (rolling backtest, Q1 2025 – Q3 2026)${tbl(['Model', 'MAPE', 'Bias', 'Max error'], Object.keys(Mx).map(k => [k, pc(Mx[k].mape, 2), sg(Mx[k].bias, 2), pc(Mx[k].maxabs, 1)]))}The ensemble cut error ${pc((1 - Mx['Ensemble (ML + stats)'].mape / Mx['Manual'].mape) * 100, 0)} vs the manual forecast. Q4 2026 ensemble forecast: ${m(MLR.q4_2026['Ensemble (ML + stats)'])}. Monte Carlo simulations turn these into probabilities, e.g. the chance FY2026 lands within guidance.<div class="fd-src">See page: <a href="#ml" data-tab="ml">ML Forecasting &amp; Simulation</a></div>`; }
+    // definitions
+    if (has(t, 'what is', 'what are', 'define', 'meaning', 'explain')) { const d = T.def(t); if (d) return d; }
+    // topics
+    if (has(t, 'swot')) return T.swot();
+    if (has(t, 'risk', 'concern', 'red flag', 'threat')) return T.risks();
+    if (has(t, 'analyst', 'earnings call question', 'investor question')) return T.analyst();
+    if (has(t, 'key message', 'earnings call', 'talking point')) return T.messages();
+    if (has(t, 'watch', 'priorit', 'focus area', 'what should finance')) return T.watch();
+    if (has(t, 'guidance', 'guide', 'outlook', 'q4 need', 'implied q4', 'beat', 'miss')) return T.guide();
+    if (has(t, 'horizon', 'acquisition', 'm&a')) return T.horizon();
+    if (has(t, 'pipeline', 'maritide', 'obesity')) return T.pipeline();
+    const ps = findProds(t);
+    if (ps.length >= 2) return `<b>Comparison</b>${tbl(['Brand', 'FY2024', 'FY2025', 'Growth', 'ROW %'], ps.map(p => [p.n, m(p.f24), m(p.f25), p.g == null ? 'n/m' : sg(p.g, 0), pc(p.rowSh, 0)]))}` + (ps.every(p => D.PQ[p.n]) ? tbl(['Brand', 'Q1 2026', 'Q2 2026', 'Q3 2026'], ps.map(p => [p.n, ...D.PQ[p.n].q26.map(v => v == null ? '–' : m(v))])) : '') + see('portfolio');
+    if (ps.length === 1) return prodAns(ps[0]);
+    if (has(t, 'top', 'largest', 'biggest', 'fastest', 'declin', 'best selling', 'best-selling', 'blockbuster', 'eroding brands', 'shrinking')) return rank(t);
+    const ta = Object.keys(TAs).find(k => t.includes(k)); if (ta) return taAns(TAs[ta]);
+    if (has(t, 'therapeutic area', 'by area', 'franchise', 'segment')) return taAll();
+    if (has(t, 'biosimilar', 'erosion', 'loss of exclusivity', ' loe ', 'patent')) return T.erosion();
+    if (has(t, 'volume', 'net selling price', 'net price', 'pricing', 'price')) return T.pv();
+    if (has(t, 'international', 'rest of world', ' row ', 'ex-us', 'outside the us', 'geograph', 'region', 'currency', ' fx ')) return T.intl();
+    if (has(t, 'opex', 'operating expense', 'cost structure', 'expenses', 'cost base', 'mix')) return T.opex();
+    if (has(t, 'capital allocation', 'balance sheet', 'leverage', 'deleverag')) return T.cash();
+    if (has(t, 'quarter', 'quarterly') || (quarter(t) && !mets(t).length)) return T.quarters();
+    if (has(t, 'ytd', 'year to date', 'so far this year') && !mets(t).length) return T.ytd();
+    const ms = mets(t);
+    if (has(t, 'summary', 'overview', 'how is amgen', 'how are they doing', 'performance', 'highlights', 'snapshot') && !ms.length) return T.summary();
+    if (ms.length) return metricAns(ms, t);
+    if (has(t, 'summary', 'overview', 'performance')) return T.summary();
+    return `I don't have that in this dataset. I cover Amgen's revenues, product sales by brand, US vs ROW, margins, OpEx, EPS, cash, debt, dividends, guidance, erosion and scenarios, plus how I would support GM&amp;P finance. Type <b>help</b> for examples.`;
+  }
+  window.fdAnswer = answer;
+
+  /* ---------- UI ---------- */
+  document.body.insertAdjacentHTML('beforeend', `
+  <button id="fdLaunch" aria-label="Open Amy, finance assistant"><span class="bot"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><defs><clipPath id="fsg40_1"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#fsg40_1)"><circle cx="20" cy="20" r="20" fill="#E8F3FF"/><path d="M8.5 30C7 22 8 11 20 9.5 32 11 33 22 31.5 30z" fill="#4A2C20"/><path d="M6 40c0-7 6-10.5 14-10.5S34 33 34 40z" fill="#1F3B73"/><path d="M17 29.5l3 4 3-4z" fill="#fff"/><rect x="17.2" y="25" width="5.6" height="5" rx="2" fill="#EDB993"/><ellipse cx="20" cy="19.5" rx="7.6" ry="8.6" fill="#F6CBA6"/><path d="M12.2 19.5c-.4-6 3-9.8 8.2-9.8 4.6 0 8 3.4 7.6 9-2.6-.6-5.4-2.6-6.8-5-1.6 3.2-5 5.2-9 5.8z" fill="#4A2C20"/><ellipse cx="17" cy="20.2" rx="1.05" ry="1.35" fill="#2B1B14"/><ellipse cx="23" cy="20.2" rx="1.05" ry="1.35" fill="#2B1B14"/><circle cx="17.4" cy="19.7" r=".35" fill="#fff"/><circle cx="23.4" cy="19.7" r=".35" fill="#fff"/><ellipse cx="15.2" cy="23" rx="1.3" ry=".8" fill="#F29C9C" opacity=".55"/><ellipse cx="24.8" cy="23" rx="1.3" ry=".8" fill="#F29C9C" opacity=".55"/><path d="M18 24.2q2 1.6 4 0" fill="none" stroke="#B5524F" stroke-width="1" stroke-linecap="round"/><path d="M11 20c0-6 4-10.2 9-10.2S29 14 29 20" fill="none" stroke="#252423" stroke-width="1.6"/><rect x="9.6" y="18.2" width="3" height="5.2" rx="1.4" fill="#118DFF"/><rect x="27.4" y="18.2" width="3" height="5.2" rx="1.4" fill="#118DFF"/><path d="M11.2 23.2q.6 3.8 5 3.6" fill="none" stroke="#252423" stroke-width="1.1" stroke-linecap="round"/><circle cx="16.6" cy="26.8" r="1" fill="#118DFF"/></g><circle cx="20" cy="20" r="19.3" fill="none" stroke="#fff" stroke-width="1.4"/></svg></span><span class="lt"><b>Ask Amy</b><small>Your 24x7 financial analyst</small></span><span class="dot"></span></button>
+  <div id="fdWin" role="dialog" aria-label="Finance Desk" aria-hidden="true">
+    <div class="fd-h"><div class="fd-av"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><clipPath id="fsg34_2"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#fsg34_2)"><circle cx="20" cy="20" r="20" fill="#E8F3FF"/><path d="M8.5 30C7 22 8 11 20 9.5 32 11 33 22 31.5 30z" fill="#4A2C20"/><path d="M6 40c0-7 6-10.5 14-10.5S34 33 34 40z" fill="#1F3B73"/><path d="M17 29.5l3 4 3-4z" fill="#fff"/><rect x="17.2" y="25" width="5.6" height="5" rx="2" fill="#EDB993"/><ellipse cx="20" cy="19.5" rx="7.6" ry="8.6" fill="#F6CBA6"/><path d="M12.2 19.5c-.4-6 3-9.8 8.2-9.8 4.6 0 8 3.4 7.6 9-2.6-.6-5.4-2.6-6.8-5-1.6 3.2-5 5.2-9 5.8z" fill="#4A2C20"/><ellipse cx="17" cy="20.2" rx="1.05" ry="1.35" fill="#2B1B14"/><ellipse cx="23" cy="20.2" rx="1.05" ry="1.35" fill="#2B1B14"/><circle cx="17.4" cy="19.7" r=".35" fill="#fff"/><circle cx="23.4" cy="19.7" r=".35" fill="#fff"/><ellipse cx="15.2" cy="23" rx="1.3" ry=".8" fill="#F29C9C" opacity=".55"/><ellipse cx="24.8" cy="23" rx="1.3" ry=".8" fill="#F29C9C" opacity=".55"/><path d="M18 24.2q2 1.6 4 0" fill="none" stroke="#B5524F" stroke-width="1" stroke-linecap="round"/><path d="M11 20c0-6 4-10.2 9-10.2S29 14 29 20" fill="none" stroke="#252423" stroke-width="1.6"/><rect x="9.6" y="18.2" width="3" height="5.2" rx="1.4" fill="#118DFF"/><rect x="27.4" y="18.2" width="3" height="5.2" rx="1.4" fill="#118DFF"/><path d="M11.2 23.2q.6 3.8 5 3.6" fill="none" stroke="#252423" stroke-width="1.1" stroke-linecap="round"/><circle cx="16.6" cy="26.8" r="1" fill="#118DFF"/></g><circle cx="20" cy="20" r="19.3" fill="none" stroke="#fff" stroke-width="1.4"/></svg></div><div><div style="font-weight:600">Amy · Your 24x7 financial analyst</div><div style="font-size:11px;color:#c8c6c4">Amgen public financials · FY2021 – Q3 2026</div></div><button class="fd-x" id="fdClr" title="Clear">Clear</button><button class="fd-x" id="fdCls" aria-label="Close">✕</button></div>
+    <div id="fdLog"></div>
+    <div id="fdChips"></div>
+    <form id="fdForm"><input id="fdIn" autocomplete="off" placeholder="Ask about revenue, brands, guidance, erosion, cash…" aria-label="Your question"><button>Send</button></form>
+  </div>
+  <style>
+  #fdLaunch{position:fixed;left:14px;bottom:16px;z-index:1000;display:flex;align-items:center;gap:10px;width:178px;border:0;border-radius:28px;background:#118DFF;color:#fff;font:inherit;padding:6px 14px 6px 6px;cursor:pointer;box-shadow:0 8px 22px rgba(17,141,255,.35);text-align:left;transition:transform .15s}
+  #fdLaunch:hover{transform:translateY(-2px)}
+  #fdLaunch .bot{display:flex;animation:fsBob 2.4s ease-in-out infinite}
+  #fdLaunch .lt{display:flex;flex-direction:column;line-height:1.2}#fdLaunch .lt b{font-size:13px}#fdLaunch .lt small{font-size:10.5px;opacity:.85}
+  #fdLaunch .dot{position:absolute;left:40px;top:8px;width:10px;height:10px;border-radius:50%;background:#1AAB40;border:2px solid #118DFF}
+  @keyframes fsBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  #fdWin{position:fixed;right:20px;bottom:20px;z-index:1001;width:430px;height:620px;max-height:calc(100vh - 110px);background:#fff;border:1px solid #e1dfdd;border-radius:4px;box-shadow:0 22px 55px rgba(11,37,69,.25);display:none;flex-direction:column;overflow:hidden}
+  #fdWin.open{display:flex}
+  .fd-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#252423;color:#fff}
+  .fd-av{width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+  .fd-x{margin-left:auto;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:6px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.fd-x+.fd-x{margin-left:6px}
+  #fdLog{flex:1;overflow-y:auto;padding:14px;background:#f7f8fa;display:flex;flex-direction:column;gap:10px}
+  .fm{max-width:94%;padding:9px 12px;border-radius:10px;font-size:12.8px;line-height:1.5}
+  .fm.u{align-self:flex-end;background:#252423;color:#fff}
+  .fm.b{align-self:flex-start;background:#fff;border:1px solid #e1dfdd}
+  .fs-n{font-size:10.5px;font-weight:700;color:#118DFF;margin-bottom:3px}
+  .fm.b ul,.fm.b ol{margin:4px 0;padding-left:17px}.fm.b li{margin:2px 0}.fm.b h4{font-size:12px;margin:6px 0 3px}
+  .fm.b .sw{border:0;padding:0;margin-bottom:6px}
+  .fm.b table td,.fm.b table th{white-space:normal}
+  .fd-tw{overflow-x:auto;margin:6px 0}.fd-tw table{font-size:11.5px}.fd-tw th,.fd-tw td{padding:4px 6px}
+  .fd-src{font-size:11px;color:#8a8886;margin-top:6px}.fd-src a{color:#118DFF}
+  #fdChips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-top:1px solid #e1dfdd;scrollbar-width:thin}
+  #fdChips button{flex-shrink:0;border:1px solid #e1dfdd;background:#fff;border-radius:6px;padding:5px 9px;font:inherit;font-size:11.5px;color:#605e5c;cursor:pointer;white-space:nowrap}
+  #fdChips button:hover{border-color:#118DFF;color:#118DFF}
+  #fdForm{display:flex;gap:8px;padding:10px;border-top:1px solid #e1dfdd}
+  #fdIn{flex:1;min-width:0;border:1px solid #e1dfdd;border-radius:8px;padding:9px 11px;font:inherit;font-size:13px}
+  #fdForm button{border:0;border-radius:8px;background:#118DFF;color:#fff;font:inherit;font-weight:600;padding:0 14px;cursor:pointer}
+  @media(max-width:560px){#fdWin{inset:0;width:100%;height:100%;max-height:100%;border-radius:0}#fdLaunch{left:auto;right:14px;bottom:14px;width:auto}#fdLaunch .lt{display:none}}
+  </style>`);
+  const log = $('fdLog'), win = $('fdWin'), inp = $('fdIn');
+  const ensure = () => {};
+  const say = (h, w) => { const d = document.createElement('div'); d.className = 'fm ' + w; d.innerHTML = (w === 'b' ? '<div class="fs-n">Amy</div>' : '') + h; log.appendChild(d); log.scrollTop = log.scrollHeight; d.querySelectorAll('a[data-tab]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.tab); if (innerWidth < 560) toggle(false); }); return d; };
+  const greet = () => { log.innerHTML = ''; say('Hi, I\'m Amy, your 24x7 financial analyst. Ask me anything about this report. I answer on Amgen\'s public financials: revenues, brands, US vs international, margins, cash, guidance, biosimilar erosion and what-if scenarios, plus how I would support GM&amp;P Commercial Finance. Pick a question below or type your own.', 'b'); };
+  const ask = q => { q = q.trim(); if (!q) return; ensure(); say(q.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])), 'u'); inp.value = ''; let a; try { a = answer(q); } catch (e) { a = 'I could not read that question. Try, for example, "Non-GAAP EPS in FY2025".'; } setTimeout(() => say(a, 'b'), 250); };
+  const SUG = ['ML forecast accuracy', 'Summary', '2026 YTD', 'Guidance', 'What does Q4 need?', 'Top 5 products', 'Fastest growing brands', 'Prolia', 'Compare Repatha and EVENITY', 'Biosimilar erosion', 'International sales', 'Volume vs price', 'Operating expenses', 'Free cash flow', 'Debt and leverage', 'What if Prolia falls 50%?', 'What if FX is -5%?', 'Risks', 'Analyst questions', 'What is gross-to-net?', 'How can Puneet help GM&P?', '90-day plan', 'What moves to India?', 'AI in finance'];
+  $('fdChips').innerHTML = SUG.map(s => `<button type="button">${s}</button>`).join('');
+  $('fdChips').querySelectorAll('button').forEach(b => b.onclick = () => ask(b.textContent));
+  $('fdForm').onsubmit = e => { e.preventDefault(); ask(inp.value); };
+  const toggle = o => { o = o ?? !win.classList.contains('open'); win.classList.toggle('open', o); win.setAttribute('aria-hidden', !o); if (o) setTimeout(() => inp.focus(), 50); };
+  $('fdLaunch').onclick = () => toggle(); $('fdCls').onclick = () => toggle(false); $('fdClr').onclick = greet;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+  greet();
+  $('qaTop').onclick = () => toggle(true);
+})();
+
+</script>
+</body>
+</html>
