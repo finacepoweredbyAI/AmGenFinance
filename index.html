@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#eaeaea;--canvas:#f5f5f5;--card:#fff;--line:#e1dfdd;--ink:#252423;--ink2:#605e5c;--ink3:#8a8886;--nav:#252423;--nav2:#323130;--acc:#118DFF;--acc2:#12239E;--or:#E66C37;--pu:#6B007B;--pk:#E044A7;--vi:#744EC2;--ye:#D9B300;--rd:#D64550;--gr:#1AAB40;--yellow:#F2C811}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;min-height:100%}
 body{font-family:"Segoe UI","Segoe UI Web",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased}
 /* app chrome */
 .top{height:44px;background:var(--nav);color:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;position:sticky;top:0;z-index:50}
@@ -22,6 +22,7 @@ body{font-family:"Segoe UI","Segoe UI Web",-apple-system,BlinkMacSystemFont,Robo
 .top .btn:hover{background:#484644}
 .top .btn.qa{background:var(--acc)}
 .shell{display:flex;min-height:calc(100vh - 44px)}
+.navwrap{flex-shrink:0}
 .nav{width:206px;background:var(--nav2);color:#fff;flex-shrink:0;padding:10px 0;position:sticky;top:44px;height:calc(100vh - 44px);overflow-y:auto}
 .nav .h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a19f9d;padding:6px 16px 8px}
 .nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-left:3px solid transparent;color:#e1dfdd;text-align:left;font:inherit;font-size:13px;padding:9px 13px;cursor:pointer}
@@ -107,7 +108,39 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px}
 footer{max-width:1400px;margin:10px auto 0;font-size:11px;color:var(--ink2);line-height:1.5}
 footer a{color:var(--acc2)}
 @media(max-width:1100px){.c6{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.nav{display:none}.c2,.c3,.c21,.c12,.c31{grid-template-columns:minmax(0,1fr)}.top .meta{display:none}}
+@media(max-width:900px){
+  .c2,.c3,.c21,.c12,.c31{grid-template-columns:minmax(0,1fr)}.top .meta{display:none}
+  /* page menu becomes a swipeable tab bar */
+  .shell{flex-direction:column;min-height:0}
+  .nav{width:100%;height:auto;position:static;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+  .nav::-webkit-scrollbar{display:none}
+  .nav .h,.nav .foot{display:none}
+  .nav button{width:auto;flex:none;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;border-radius:16px;background:#3b3a39;padding:7px 12px;font-size:12.5px;scroll-snap-align:start;min-height:36px}
+  .nav button.on{border-left:0;border-bottom-color:transparent;background:var(--yellow);color:#252423}
+  .nav button.on i{background:#252423;color:var(--yellow)}
+  .navwrap{position:sticky;top:44px;z-index:40}
+  .navwrap:after{content:'';position:absolute;right:0;top:0;bottom:0;width:34px;pointer-events:none;background:linear-gradient(90deg,rgba(50,49,48,0),#323130)}
+  .navwrap.end:after{display:none}
+  .main{padding:10px 8px 90px}
+  .page{padding:10px}
+  .ph h1{font-size:17px}
+  .gantt .row,.gantt .axis{grid-template-columns:110px 1fr}
+}
+@media(max-width:600px){
+  .c6,.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .swot{grid-template-columns:minmax(0,1fr)}
+  .kpi .n{font-size:19px}
+  .kpi .d{white-space:normal}
+  .ph .stamp{text-align:left}
+  .top{gap:8px;padding:0 10px}
+  .top .ttl span{display:none}
+  .top .btn.exp{display:none}
+  .ch{height:220px}.ch.l{height:270px}.ch.xl{height:340px}
+  .slc{min-width:0;flex:1 1 140px}
+  .outg .n{font-size:16px}
+  .ai .h{flex-direction:column;gap:1px}
+  .mx{font-size:11.5px}
+}
 @media print{.top,.nav,#qaWin,#qaBtn{display:none}.page{display:block!important;break-after:page;box-shadow:none}}
 </style>
 </head>
@@ -118,10 +151,10 @@ footer a{color:var(--acc2)}
   <div class="sp"></div>
   <div class="meta">Data: public earnings releases FY2021 – Q3 2026 · US$</div>
   <button class="btn qa" id="qaTop">💬 Ask Amy</button>
-  <button class="btn" onclick="window.print()">Export</button>
+  <button class="btn exp" onclick="window.print()">Export</button>
 </div>
 <div class="shell">
-  <nav class="nav" id="nav">
+  <div class="navwrap" id="navwrap"><nav class="nav" id="nav" aria-label="Report pages">
     <div class="h">Pages</div>
     <button class="tab on" data-t="exec"><i>1</i>Executive Summary</button>
     <button class="tab" data-t="brands"><i>2</i>Brand Performance</button>
@@ -132,7 +165,7 @@ footer a{color:var(--acc2)}
     <button class="tab" data-t="prod"><i>7</i>Productivity &amp; Growth Drivers</button>
     <button class="tab" data-t="ml"><i>8</i>ML Forecasting &amp; Simulation</button>
     <div class="foot">Independent analysis from Amgen's public filings. Not affiliated with or endorsed by Amgen. Not investment advice.<br><br>Built by <b style="color:#fff">Puneet Bajaj</b><br><a href="https://tinyurl.com/puneetbajaj" target="_blank" rel="noopener">tinyurl.com/puneetbajaj</a></div>
-  </nav>
+  </nav></div>
   <main class="main" id="main">
 
 <!-- 1 EXEC -->
@@ -443,7 +476,10 @@ function show(t) {
   if (!DONE[t] && RENDER[t]) { RENDER[t](); DONE[t] = 1; }
   if (history.replaceState) history.replaceState(null, '', '#' + t);
   window.scrollTo({ top: 0 });
+  const nv = $('nav'), b = nv && nv.querySelector('.tab.on');
+  if (b && innerWidth <= 900) nv.scrollTo({ left: b.offsetLeft - (nv.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
 }
+(function () { const nv = document.getElementById('nav'), w = document.getElementById('navwrap'); const f = () => w.classList.toggle('end', nv.scrollLeft + nv.clientWidth >= nv.scrollWidth - 4); nv.addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); setTimeout(f, 50); })();
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => show(b.dataset.t));
 
 /* ---------- shared content (used by pages and Q&A) ---------- */
